@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Hadir: absensi masuk, istirahat, dan pulang dengan foto dan lokasi.">
-<meta name="theme-color" content="#0B6FF4">
+<meta name="theme-color" content="#FFFFFF">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Hadir">
 <title>Hadir — Absensi</title>
 <link rel="manifest" href="manifest.json">
@@ -36,6 +36,10 @@ tailwind.config = {
   }
 };
 </script>
+<script src="effects.js"></script>
+<script src="effects/retro-hud.js"></script>
+<script src="effects/neon-outline.js"></script>
+<script src="effects/cat-ears.js"></script>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; padding: 0; background: #F3F4F6; color: #141413; font-family: 'Inter', system-ui, sans-serif; overflow-x: hidden; }
@@ -50,10 +54,9 @@ tailwind.config = {
   .bottom-nav-btn.active::after { content: ''; position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%); width: 5px; height: 5px; border-radius: 9999px; background: #141413; }
   .field-input { width: 100%; border: 1px solid #D1D5DB; background: #FFFFFF; padding: 0.65rem 0.8rem; font-size: 0.9rem; color: #141413; border-radius: 10px; outline: none; transition: border-color 0.15s ease; }
   .field-input:focus { border-color: #0B6FF4; }
-  .locked-box { background: #F9FAFB; border: 1px solid #E5E7EB; color: #1F2937; }
+  .locked-box { background: #F9FAFB; border: 1px solid #E5E7EB; color: #1F2937; cursor: default; }
   .pressable { transition: transform 0.1s ease, opacity 0.15s ease; }
   .pressable:active { transform: scale(0.975); }
-  .btn-disabled { opacity: 0.5; cursor: not-allowed; }
   @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
   .toast-item { animation: toastIn 0.2s ease forwards; }
   @keyframes sheetUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
@@ -67,30 +70,42 @@ tailwind.config = {
 
   <header class="h-14 px-4 flex items-center justify-between bg-white border-b border-line shrink-0 z-20">
     <button id="menuShortcutBtn" type="button" class="p-1.5 text-ink hover:opacity-70 pressable" aria-label="Pengaturan">
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h12M4 17h8"/></svg>
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h12M4 17h8"/>
+      </svg>
     </button>
 
-    <button id="gpsBadgeBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-line bg-white text-xs font-semibold text-ink pressable">
+    <button id="verifyBadgeBtn" type="button" class="relative inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-line bg-white text-xs font-semibold text-ink pressable">
       <span id="gpsStatusLabel">Mencari GPS</span>
       <span id="gpsLiveDot" class="w-2 h-2 rounded-full bg-[#EF4444]"></span>
     </button>
 
     <button id="switchCameraBtn" type="button" class="p-1.5 text-ink hover:opacity-70 pressable" aria-label="Ganti kamera">
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+      </svg>
     </button>
   </header>
 
   <main id="view-absensi" class="flex-1 flex flex-col justify-between bg-white">
     <div class="relative w-full aspect-[3/4] bg-[#1F2937] overflow-hidden shrink-0">
       <video id="cameraVideo" class="w-full h-full object-cover camera-mirror hidden" autoplay playsinline muted></video>
+      <canvas id="faceTrackCanvas" class="absolute inset-0 w-full h-full pointer-events-none hidden z-[5]"></canvas>
+      <div id="faceTrackPill" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/55 border border-white/25 text-[10px] font-semibold text-white pointer-events-none">
+        <span id="faceTrackDot" class="w-1.5 h-1.5 rounded-full bg-[#FACC15]"></span>
+        <span id="faceTrackLabel">Mencari Wajah</span>
+      </div>
       <canvas id="captureCanvas" class="hidden"></canvas>
 
       <div id="cameraIdleBg" class="w-full h-full flex flex-col items-center justify-center text-center px-8 text-white bg-gradient-to-b from-[#334155] to-[#1E293B]">
         <button id="activateCameraBtn" type="button" class="mb-3 w-14 h-14 rounded-full bg-white/15 border border-white/30 flex items-center justify-center hover:bg-white/25 pressable" aria-label="Buka kamera">
-          <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
         </button>
         <p id="cameraIdleTitle" class="text-sm font-semibold">Buka Kamera</p>
-        <p id="cameraIdleSub" class="text-[11px] text-white/70 mt-1 max-w-[220px]">Ketuk untuk mengaktifkan kamera.</p>
+        <p id="cameraIdleSub" class="text-[11px] text-white/70 mt-1 max-w-[220px]">Ketuk untuk mengambil foto absensi.</p>
       </div>
 
       <div class="absolute top-3 right-3 text-right pointer-events-none z-10 drop-text">
@@ -99,9 +114,20 @@ tailwind.config = {
       </div>
 
       <div class="absolute right-3 bottom-16 flex flex-col items-center gap-3 z-10">
-        <span id="stageStepPill" class="px-2 py-0.5 rounded-full bg-black/55 border border-white/50 text-white text-[10px] font-semibold tabular">1/4</span>
+        <span id="stageStepPill" class="px-2 py-0.5 rounded-full bg-black/55 border border-white/50 text-white text-[10px] font-semibold tabular">1/2</span>
+        <button id="toggleFaceTrackBtn" type="button" class="w-10 h-10 rounded-full bg-[#00B14F]/85 border border-white/40 text-white flex items-center justify-center hover:opacity-90 pressable" aria-label="Scan wajah" title="Scan wajah">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V6a2 2 0 012-2h2M4 16v2a2 2 0 002 2h2m8-16h2a2 2 0 012 2v2m-4 12h2a2 2 0 002-2v-2M9 10h.01M15 10h.01M9.5 15a3.5 3.5 0 005 0"/>
+          </svg>
+        </button>
+        <button id="effectBtn" type="button" class="w-10 h-10 rounded-full bg-black/40 border border-white/30 text-white flex items-center justify-center hover:bg-black/60 pressable" aria-label="Ganti efek" title="Ganti efek">
+          <span class="text-base">✨</span>
+        </button>
         <button id="refreshGpsBtn" type="button" class="w-10 h-10 rounded-full bg-black/40 border border-white/30 text-white flex items-center justify-center hover:bg-black/60 pressable" aria-label="Perbarui GPS">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
         </button>
       </div>
 
@@ -132,7 +158,7 @@ tailwind.config = {
       </div>
 
       <div class="w-full flex flex-col items-center gap-2">
-        <button id="primaryAbsenBtn" type="button" class="pressable w-full py-3.5 rounded-xl bg-absengreen text-white text-base font-bold flex items-center justify-center gap-2 shadow-sm hover:opacity-95">
+        <button id="primaryAbsenBtn" type="button" class="pressable w-full py-3.5 rounded-xl bg-absengreen text-white text-base font-bold flex items-center justify-center gap-2 shadow-sm hover:opacity-95 disabled:opacity-45 disabled:cursor-not-allowed">
           <span id="primaryAbsenLabel">Absen Masuk</span>
         </button>
         <div class="flex items-center justify-center gap-3">
@@ -198,6 +224,18 @@ tailwind.config = {
     </div>
 
     <div class="space-y-2 border-t border-line pt-5">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <p class="text-sm font-semibold text-ink">Fitur Istirahat</p>
+          <p class="text-[11px] text-muted mt-0.5">Aktifkan jika perlu mencatat jam istirahat.</p>
+        </div>
+        <button id="breakToggleBtn" type="button" aria-pressed="false" class="relative w-11 h-6 rounded-full bg-[#D1D5DB] shrink-0">
+          <span id="breakToggleKnob" class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform"></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="space-y-2 border-t border-line pt-5">
       <h2 class="text-xs font-bold uppercase tracking-wider text-muted">Lokasi GPS Saat Ini</h2>
       <div class="locked-box rounded-xl p-3.5 space-y-1 text-xs">
         <p id="settingsGpsCoords" class="font-mono font-semibold text-ink">Menunggu sinyal GPS...</p>
@@ -244,7 +282,7 @@ tailwind.config = {
           <span class="text-xs font-bold text-ink">Pesan WhatsApp</span>
           <button id="copyCaptionBtn" type="button" class="text-xs font-semibold text-brandblue hover:underline">Salin</button>
         </div>
-        <textarea id="shareMessageBox" rows="9" readonly class="locked-box w-full rounded-xl p-3 font-mono text-xs leading-relaxed resize-none focus:outline-none"></textarea>
+        <textarea id="shareMessageBox" rows="8" readonly class="locked-box w-full rounded-xl p-3 font-mono text-xs leading-relaxed resize-none focus:outline-none"></textarea>
       </div>
 
       <div class="grid grid-cols-2 gap-2.5">
@@ -277,971 +315,3 @@ tailwind.config = {
     </div>
     <p class="text-xs text-muted leading-relaxed">Buka menu titik tiga di Chrome, lalu pilih <strong>Tambahkan ke layar utama</strong>.</p>
   </div>
-</div>
-
-<div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 w-[90%] max-w-[380px] pointer-events-none"></div>
-
-<script>
-(function () {
-  'use strict';
-
-  var STORAGE_KEY = 'hadir_app_v5';
-  var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  var MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-  var DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-
-  var state = loadState();
-  var gps = null;
-  var gpsError = '';
-  var address = '';
-  var lastGeocodeAt = 0;
-  var stream = null;
-  var facingMode = 'user';
-  var deferredPrompt = null;
-  var share = { dataUrl: '', filename: '', text: '', hasPhoto: false, rec: null };
-
-  /* ---------- Storage ---------- */
-
-  function loadState() {
-    try {
-      var parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-      if (parsed && typeof parsed === 'object') {
-        return {
-          userName: String(parsed.userName || '').trim(),
-          records: Array.isArray(parsed.records) ? parsed.records : []
-        };
-      }
-    } catch (e) {}
-    return { userName: '', records: [] };
-  }
-
-  function saveState() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      return true;
-    } catch (e) {
-      showToast('Penyimpanan perangkat penuh. Unduh CSV lalu hapus riwayat lama.', 'warn');
-      return false;
-    }
-  }
-
-  /* ---------- Formatting helpers ---------- */
-
-  function pad(n) { return String(n).padStart(2, '0'); }
-
-  function todayKey(d) {
-    d = d || new Date();
-    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-  }
-
-  function monthKey(d) {
-    d = d || new Date();
-    return d.getFullYear() + '-' + pad(d.getMonth() + 1);
-  }
-
-  function timeKey(d) { return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
-
-  function dateDMY(key) {
-    var p = String(key || '').split('-');
-    return p.length === 3 ? p[2] + '-' + p[1] + '-' + p[0] : key;
-  }
-
-  function dateIndo(d) {
-    return DAYS[d.getDay()] + ', ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
-  }
-
-  function toMinutes(hhmm) {
-    if (!hhmm || hhmm.indexOf(':') < 0) return null;
-    var parts = hhmm.split(':');
-    var h = Number(parts[0]), m = Number(parts[1]);
-    if (isNaN(h) || isNaN(m)) return null;
-    return h * 60 + m;
-  }
-
-  function diffMinutes(start, end) {
-    var s = toMinutes(start), e = toMinutes(end);
-    if (s === null || e === null || e < s) return null;
-    return e - s;
-  }
-
-  function formatDur(mins) {
-    if (mins === null || mins === undefined) return '-';
-    var h = Math.floor(mins / 60), m = mins % 60;
-    return h === 0 ? m + ' mnt' : h + 'j ' + m + ' mnt';
-  }
-
-  function netMinutes(rec, endTime) {
-    if (!rec || !rec.checkIn) return null;
-    var gross = diffMinutes(rec.checkIn, rec.checkOut || endTime);
-    if (gross === null) return null;
-    var brk = diffMinutes(rec.breakStart, rec.breakEnd) || 0;
-    return Math.max(0, gross - brk);
-  }
-
-  function makeCode() {
-    var out = '';
-    for (var i = 0; i < 8; i++) out += CODE_CHARS.charAt(Math.floor(Math.random() * CODE_CHARS.length));
-    return out;
-  }
-
-  function escapeHtml(s) {
-    return String(s == null ? '' : s)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  }
-
-  function coordsText() {
-    return gps ? gps.lat.toFixed(6) + ', ' + gps.lng.toFixed(6) : '';
-  }
-
-  function locationText() {
-    return address || coordsText() || 'Lokasi belum tersedia';
-  }
-
-  function todayRecord() {
-    var key = todayKey();
-    for (var i = 0; i < state.records.length; i++) {
-      if (state.records[i].date === key) return state.records[i];
-    }
-    return null;
-  }
-
-  function stageOf(rec) {
-    if (!rec) return 'in';
-    if (rec.checkOut) return 'done';
-    if (!rec.breakStart && !rec.skipBreak) return 'break_start';
-    if (rec.breakStart && !rec.breakEnd) return 'break_end';
-    return 'out';
-  }
-
-  /* ---------- Toast ---------- */
-
-  function showToast(msg, type) {
-    var c = document.getElementById('toastContainer');
-    var el = document.createElement('div');
-    var cls = type === 'error' ? 'bg-absenred' : type === 'warn' ? 'bg-absenamber' : 'bg-ink';
-    el.className = 'toast-item ' + cls + ' text-white px-3.5 py-2.5 rounded-xl text-xs font-medium text-center shadow-lg';
-    el.textContent = msg;
-    c.appendChild(el);
-    setTimeout(function () { el.remove(); }, 2800);
-  }
-
-  /* ---------- UI state ---------- */
-
-  function tickClock() {
-    var now = new Date();
-    document.getElementById('liveClockOverlay').textContent = timeKey(now);
-    document.getElementById('liveDateOverlay').textContent = dateIndo(now);
-  }
-
-  function setChip(id, active, done) {
-    var el = document.getElementById(id);
-    if (done) el.className = 'px-2 py-1 rounded bg-absengreen/15 text-absengreen font-bold';
-    else if (active) el.className = 'px-2 py-1 rounded bg-brandblue text-white font-bold';
-    else el.className = 'px-2 py-1 rounded bg-[#F3F4F6] text-muted';
-  }
-
-  function updateUi() {
-    var rec = todayRecord();
-    var stage = stageOf(rec);
-    var name = state.userName;
-
-    document.getElementById('liveAddressOverlay').textContent = locationText();
-    document.getElementById('liveMemberTag').textContent = name || 'Nama belum diisi';
-    document.getElementById('settingsGpsCoords').textContent = gps ? coordsText() : (gpsError || 'Menunggu sinyal GPS...');
-    document.getElementById('settingsGpsAddress').textContent = address || 'Alamat tampil otomatis saat GPS aktif.';
-    document.getElementById('activeNameInput').value = name;
-
-    setChip('chipIn', stage === 'in', !!(rec && rec.checkIn));
-    setChip('chipBreakStart', stage === 'break_start', !!(rec && rec.breakStart));
-    setChip('chipBreakEnd', stage === 'break_end', !!(rec && rec.breakEnd));
-    setChip('chipOut', stage === 'out', !!(rec && rec.checkOut));
-
-    var badge = document.getElementById('liveBadgeMode');
-    var pill = document.getElementById('stageStepPill');
-    var btn = document.getElementById('primaryAbsenBtn');
-    var lbl = document.getElementById('primaryAbsenLabel');
-    var hint = document.getElementById('statusSubHint');
-    var skipBtn = document.getElementById('skipBreakBtn');
-    var idleTitle = document.getElementById('cameraIdleTitle');
-    var idleSub = document.getElementById('cameraIdleSub');
-
-    var cfg = {
-      in:          { badge: 'Absen Masuk',  bBg: 'bg-absengreen', btn: 'bg-absengreen', label: 'Absen Masuk',       pill: '1/4', idle: 'Buka Kamera', idleSub: 'Ketuk Absen Masuk untuk mengambil foto.' },
-      break_start: { badge: 'Istirahat',    bBg: 'bg-absenamber', btn: 'bg-absenamber', label: 'Mulai Istirahat',   pill: '2/4', idle: 'Istirahat',   idleSub: 'Ketuk Mulai Istirahat. Tidak perlu foto.' },
-      break_end:   { badge: 'Kembali',      bBg: 'bg-brandblue',  btn: 'bg-brandblue',  label: 'Selesai Istirahat', pill: '3/4', idle: 'Kembali Bekerja', idleSub: 'Ketuk Selesai Istirahat. Tidak perlu foto.' },
-      out:         { badge: 'Absen Pulang', bBg: 'bg-absenred',   btn: 'bg-absenred',   label: 'Absen Pulang',      pill: '4/4', idle: 'Buka Kamera', idleSub: 'Ketuk Absen Pulang untuk mengambil foto.' },
-      done:        { badge: 'Selesai',      bBg: 'bg-ink',        btn: 'bg-ink',        label: 'Selesai Hari Ini',  pill: '4/4', idle: 'Absensi Lengkap', idleSub: 'Semua absensi hari ini sudah tercatat.' }
-    }[stage];
-
-    badge.textContent = cfg.badge;
-    badge.className = cfg.bBg + ' text-white text-xs font-bold px-2.5 py-1 flex items-center';
-    pill.textContent = cfg.pill;
-    lbl.textContent = cfg.label;
-    idleTitle.textContent = cfg.idle;
-    idleSub.textContent = cfg.idleSub;
-    btn.className = 'pressable w-full py-3.5 rounded-xl text-white text-base font-bold flex items-center justify-center gap-2 shadow-sm hover:opacity-95 ' + cfg.btn;
-
-    var blocked = stage === 'done';
-    btn.disabled = blocked;
-    btn.classList.toggle('btn-disabled', blocked);
-    skipBtn.classList.toggle('hidden', stage !== 'break_start');
-
-    if (!name) {
-      hint.textContent = 'Isi nama lengkap di Pengaturan dulu.';
-    } else if (stage === 'done') {
-      hint.textContent = 'Kerja bersih: ' + formatDur(netMinutes(rec));
-    } else if (rec && stage === 'out') {
-      var brk = diffMinutes(rec.breakStart, rec.breakEnd);
-      hint.textContent = 'Masuk ' + rec.checkIn + (brk !== null ? ' · Istirahat ' + formatDur(brk) : '');
-    } else if (rec && stage !== 'in') {
-      hint.textContent = 'Masuk ' + rec.checkIn + (rec.breakStart ? ' · Istirahat mulai ' + rec.breakStart : '');
-    } else if (!gps) {
-      hint.textContent = 'Menunggu lokasi GPS...';
-    } else {
-      hint.textContent = 'Lokasi terdeteksi. Siap absen.';
-    }
-  }
-
-  /* ---------- GPS ---------- */
-
-  function setGpsBadge(ok, text) {
-    document.getElementById('gpsLiveDot').className = 'w-2 h-2 rounded-full ' + (ok ? 'bg-absengreen' : 'bg-[#EF4444]');
-    document.getElementById('gpsStatusLabel').textContent = text;
-  }
-
-  function reverseGeocode(lat, lng) {
-    lastGeocodeAt = Date.now();
-    fetch('https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&lat=' +
-      encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lng) + '&accept-language=id')
-      .then(function (res) { return res.ok ? res.json() : null; })
-      .then(function (data) {
-        if (data && data.display_name) {
-          address = data.display_name;
-          updateUi();
-        }
-      })
-      .catch(function () {});
-  }
-
-  function requestGps() {
-    if (!navigator.geolocation) {
-      gps = null;
-      gpsError = 'GPS tidak tersedia di perangkat ini.';
-      setGpsBadge(false, 'GPS Nonaktif');
-      updateUi();
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      function (pos) {
-        gps = { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: Math.round(pos.coords.accuracy) };
-        gpsError = '';
-        setGpsBadge(true, 'GPS ±' + gps.acc + 'm');
-        if (Date.now() - lastGeocodeAt > 30000) reverseGeocode(gps.lat, gps.lng);
-        updateUi();
-      },
-      function (err) {
-        gps = null;
-        gpsError = err.code === 1 ? 'Izin lokasi ditolak. Aktifkan di pengaturan browser.' : 'Sinyal GPS tidak tersedia.';
-        setGpsBadge(false, 'GPS Nonaktif');
-        updateUi();
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 10000 }
-    );
-  }
-
-  /* ---------- Camera ---------- */
-
-  function stopCamera() {
-    if (stream) {
-      stream.getTracks().forEach(function (t) { t.stop(); });
-      stream = null;
-    }
-    var video = document.getElementById('cameraVideo');
-    video.srcObject = null;
-    video.classList.add('hidden');
-    document.getElementById('cameraIdleBg').classList.remove('hidden');
-  }
-
-  function startCamera() {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      showToast('Browser ini tidak mendukung kamera.', 'error');
-      return;
-    }
-    stopCamera();
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facingMode } }, audio: false })
-      .then(function (s) {
-        stream = s;
-        var video = document.getElementById('cameraVideo');
-        video.srcObject = s;
-        video.classList.toggle('camera-mirror', facingMode === 'user');
-        video.classList.remove('hidden');
-        document.getElementById('cameraIdleBg').classList.add('hidden');
-      })
-      .catch(function () {
-        showToast('Izin kamera ditolak. Aktifkan di pengaturan browser.', 'error');
-      });
-  }
-
-  /* ---------- Photo stamp ---------- */
-
-  function roundRect(ctx, x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.lineTo(x + w - r, y);
-    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-    ctx.lineTo(x + w, y + h - r);
-    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-    ctx.lineTo(x + r, y + h);
-    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-    ctx.lineTo(x, y + r);
-    ctx.quadraticCurveTo(x, y, x + r, y);
-    ctx.closePath();
-  }
-
-  function wrapText(ctx, text, maxWidth, maxLines) {
-    var words = String(text || '').split(/\s+/);
-    var lines = [], cur = '';
-    for (var i = 0; i < words.length; i++) {
-      var test = cur ? cur + ' ' + words[i] : words[i];
-      if (ctx.measureText(test).width > maxWidth && cur) {
-        lines.push(cur);
-        cur = words[i];
-        if (lines.length === maxLines - 1) break;
-      } else {
-        cur = test;
-      }
-    }
-    if (cur && lines.length < maxLines) lines.push(cur);
-    return lines;
-  }
-
-  function renderStampedPhoto(o) {
-    var video = document.getElementById('cameraVideo');
-    if (!stream || video.readyState < 2) return null;
-
-    var canvas = document.getElementById('captureCanvas');
-    var ctx = canvas.getContext('2d');
-    var w = 720, h = 960;
-    canvas.width = w;
-    canvas.height = h;
-
-    var iw = video.videoWidth || w, ih = video.videoHeight || h;
-    var ratio = Math.max(w / iw, h / ih);
-    var nw = iw * ratio, nh = ih * ratio;
-    ctx.save();
-    if (facingMode === 'user') { ctx.translate(w, 0); ctx.scale(-1, 1); }
-    ctx.drawImage(video, (w - nw) / 2, (h - nh) / 2, nw, nh);
-    ctx.restore();
-
-    // Brand (kanan atas)
-    ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.45)';
-    ctx.shadowBlur = 8;
-    ctx.textAlign = 'right';
-    ctx.font = '800 34px Inter, sans-serif';
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillText('.', w - 24, 52);
-    var dotW = ctx.measureText('.').width;
-    ctx.fillStyle = '#FACC15';
-    ctx.fillText('Hadir', w - 24 - dotW, 52);
-    ctx.font = '500 17px Inter, sans-serif';
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillText('Waktu terverifikasi', w - 24, 78);
-    ctx.restore();
-
-    // Kode verifikasi (vertikal, kanan)
-    ctx.save();
-    ctx.translate(w - 18, h * 0.45);
-    ctx.rotate(-Math.PI / 2);
-    ctx.textAlign = 'center';
-    ctx.font = '600 16px JetBrains Mono, monospace';
-    ctx.fillStyle = 'rgba(255,255,255,0.9)';
-    ctx.fillText('KODE ' + o.code, 0, 0);
-    ctx.restore();
-
-    var barH = Math.round(h * 0.1);
-    var footerY = h - barH;
-    var padX = 24;
-    var shieldY = footerY - 22;
-
-    // Gradasi bawah
-    var grad = ctx.createLinearGradient(0, footerY - 260, 0, footerY);
-    grad.addColorStop(0, 'rgba(0,0,0,0)');
-    grad.addColorStop(1, 'rgba(0,0,0,0.72)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, footerY - 260, w, 260);
-
-    ctx.font = '500 22px Inter, sans-serif';
-    var addrLines = wrapText(ctx, locationText(), w - padX * 2 - 26, 3);
-    var lineH = 29;
-    var dateY = shieldY - 30 - addrLines.length * lineH - 6;
-    var badgeH = 52;
-    var badgeY = dateY - 32 - badgeH;
-
-    ctx.font = '700 24px Inter, sans-serif';
-    var leftW = ctx.measureText(o.label).width + 28;
-    ctx.font = '800 34px Inter, sans-serif';
-    var rightW = ctx.measureText(o.time).width + 28;
-
-    ctx.save();
-    roundRect(ctx, padX, badgeY, leftW + rightW, badgeH, 6);
-    ctx.clip();
-    ctx.fillStyle = o.color;
-    ctx.fillRect(padX, badgeY, leftW, badgeH);
-    ctx.fillStyle = 'rgba(255,255,255,0.96)';
-    ctx.fillRect(padX + leftW, badgeY, rightW, badgeH);
-    ctx.restore();
-
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = '700 24px Inter, sans-serif';
-    ctx.fillText(o.label, padX + 14, badgeY + badgeH / 2 + 1);
-    ctx.fillStyle = '#111827';
-    ctx.font = '800 34px Inter, sans-serif';
-    ctx.fillText(o.time, padX + leftW + 14, badgeY + badgeH / 2 + 1);
-    ctx.textBaseline = 'alphabetic';
-
-    ctx.fillStyle = '#0B6FF4';
-    ctx.fillRect(padX, dateY - 22, 6, Math.max(40, (shieldY - 26) - (dateY - 22)));
-
-    ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.45)';
-    ctx.shadowBlur = 5;
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = '600 26px Inter, sans-serif';
-    ctx.fillText(dateIndo(new Date()), padX + 18, dateY);
-    ctx.font = '500 22px Inter, sans-serif';
-    addrLines.forEach(function (line, i) {
-      ctx.fillText(line, padX + 18, dateY + 32 + i * lineH);
-    });
-    ctx.fillStyle = 'rgba(255,255,255,0.92)';
-    ctx.font = '500 18px Inter, sans-serif';
-    ctx.fillText('✓ ' + state.userName, padX, shieldY);
-    ctx.restore();
-
-    // Footer biru
-    ctx.fillStyle = '#0B6FF4';
-    ctx.fillRect(0, footerY, w, barH);
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    ctx.font = '500 18px Inter, sans-serif';
-    ctx.fillText('Jam Masuk – Pulang', padX, footerY + 32);
-    ctx.fillText(o.hasBreak ? 'Kerja Bersih' : 'Kerja', w * 0.5, footerY + 32);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = '700 31px Inter, sans-serif';
-    ctx.fillText(o.inStr + ' – ' + (o.outStr || '--:--'), padX, footerY + 72);
-    ctx.fillText(o.net || '-', w * 0.5, footerY + 72);
-
-    return canvas.toDataURL('image/jpeg', 0.8);
-  }
-
-  /* ---------- Message ---------- */
-
-  function buildMessage(stage, rec, time) {
-    var tgl = dateDMY(rec.date);
-    var loc = rec.address || 'Lokasi tidak tersedia';
-    var mapsUrl = (rec.lat != null && rec.lng != null)
-      ? 'https://maps.google.com/?q=' + Number(rec.lat).toFixed(6) + ',' + Number(rec.lng).toFixed(6) : '';
-    var L = [];
-
-    if (stage === 'in') {
-      L.push('*🟢 ABSEN MASUK — HADIR*');
-      L.push('━━━━━━━━━━━━━━━━');
-      L.push('📅 Tanggal : ' + tgl);
-      L.push('👤 Nama    : ' + rec.member);
-      L.push('🕐 Masuk   : ' + time + ' WIB');
-      L.push('📍 Lokasi  : ' + loc);
-      if (mapsUrl) L.push('🗺️ Peta    : ' + mapsUrl);
-      L.push('🔐 Kode    : ' + rec.verifyCode);
-    } else if (stage === 'break_start') {
-      L.push('*☕ MULAI ISTIRAHAT*');
-      L.push('━━━━━━━━━━━━━━━━');
-      L.push('📅 Tanggal : ' + tgl);
-      L.push('👤 Nama    : ' + rec.member);
-      L.push('🕐 Mulai   : ' + time + ' WIB');
-      L.push('📍 Lokasi  : ' + loc);
-    } else if (stage === 'break_end') {
-      L.push('*💼 SELESAI ISTIRAHAT*');
-      L.push('━━━━━━━━━━━━━━━━');
-      L.push('📅 Tanggal   : ' + tgl);
-      L.push('👤 Nama      : ' + rec.member);
-      L.push('🕐 Istirahat : ' + rec.breakStart + ' – ' + time + ' WIB');
-      L.push('⏱️ Durasi    : ' + formatDur(diffMinutes(rec.breakStart, time)));
-      L.push('📍 Lokasi    : ' + loc);
-    } else {
-      var brk = diffMinutes(rec.breakStart, rec.breakEnd);
-      L.push('*🏁 ABSEN PULANG — SELESAI*');
-      L.push('━━━━━━━━━━━━━━━━');
-      L.push('📅 Tanggal      : ' + tgl);
-      L.push('👤 Nama         : ' + rec.member);
-      L.push('🕐 Masuk        : ' + rec.checkIn + ' WIB');
-      if (brk !== null) L.push('☕ Istirahat    : ' + rec.breakStart + ' – ' + rec.breakEnd + ' (' + formatDur(brk) + ')');
-      L.push('🕔 Pulang       : ' + time + ' WIB');
-      L.push('⏱️ Kerja Bersih : ' + formatDur(netMinutes(rec, time)));
-      L.push('📍 Lokasi       : ' + loc);
-      if (mapsUrl) L.push('🗺️ Peta         : ' + mapsUrl);
-      L.push('🔐 Kode         : ' + rec.verifyCode);
-    }
-    return L.join('\n');
-  }
-
-  /* ---------- Share sheet ---------- */
-
-  function setPhotoPreview(url, name) {
-    share.dataUrl = url || '';
-    share.filename = name;
-    document.getElementById('sharePreviewImg').src = share.dataUrl;
-  }
-
-  function markPhotoTab(which) {
-    var inBtn = document.getElementById('viewPhotoInBtn');
-    var outBtn = document.getElementById('viewPhotoOutBtn');
-    inBtn.className = 'px-3 py-1 rounded-full text-[11px] font-semibold ' + (which === 'in' ? 'bg-ink text-white' : 'bg-[#F3F4F6] text-muted');
-    outBtn.className = 'px-3 py-1 rounded-full text-[11px] font-semibold ' + (which === 'out' ? 'bg-ink text-white' : 'bg-[#F3F4F6] text-muted');
-  }
-
-  function openShareSheet(stage, rec, time, photoUrl) {
-    var titles = { in: 'Absen Masuk', break_start: 'Mulai Istirahat', break_end: 'Selesai Istirahat', out: 'Absen Pulang' };
-    share.rec = rec;
-    share.hasPhoto = !!photoUrl;
-    share.text = buildMessage(stage, rec, time);
-
-    document.getElementById('shareModalTitle').textContent = titles[stage] || 'Laporan Absensi';
-    document.getElementById('shareModalSub').textContent = rec.member + ' · ' + dateDMY(rec.date) + ' · ' + time + ' WIB';
-    document.getElementById('shareMessageBox').value = share.text;
-
-    var wrap = document.getElementById('sharePhotoWrapper');
-    var tabs = document.getElementById('photoSwitchTabs');
-    var dl = document.getElementById('downloadShareImgBtn');
-    var label = document.getElementById('nativeShareBtnLabel');
-
-    if (share.hasPhoto) {
-      wrap.classList.remove('hidden');
-      dl.classList.remove('hidden');
-      label.textContent = 'Bagikan Foto + Pesan';
-      setPhotoPreview(photoUrl, 'absensi-' + stage + '-' + rec.date + '.jpg');
-      if (rec.selfieIn && rec.selfieOut) {
-        tabs.classList.remove('hidden');
-        markPhotoTab(stage === 'out' ? 'out' : 'in');
-      } else {
-        tabs.classList.add('hidden');
-      }
-    } else {
-      wrap.classList.add('hidden');
-      dl.classList.add('hidden');
-      label.textContent = 'Bagikan Pesan';
-    }
-    document.getElementById('shareModal').classList.remove('hidden');
-  }
-
-  /* ---------- Primary action ---------- */
-
-  function handlePrimaryAction() {
-    if (!state.userName) {
-      switchTab('pengaturan');
-      showToast('Isi nama lengkap dulu.', 'warn');
-      return;
-    }
-    if (!gps) {
-      requestGps();
-      showToast('Menunggu lokasi GPS. Pastikan lokasi aktif.', 'warn');
-      return;
-    }
-
-    var rec = todayRecord();
-    var stage = stageOf(rec);
-    if (stage === 'done') return;
-
-    var now = new Date();
-    var time = timeKey(now);
-
-    if (stage === 'in' || stage === 'out') {
-      var video = document.getElementById('cameraVideo');
-      if (!stream || video.readyState < 2) {
-        startCamera();
-        showToast('Kamera diaktifkan. Ambil foto, lalu tekan tombol lagi.', 'warn');
-        return;
-      }
-
-      if (stage === 'in') {
-        var newRec = {
-          id: 'rec_' + Date.now(),
-          date: todayKey(now),
-          member: state.userName,
-          checkIn: time,
-          breakStart: '',
-          breakEnd: '',
-          checkOut: '',
-          skipBreak: false,
-          verifyCode: makeCode(),
-          address: locationText(),
-          lat: gps.lat,
-          lng: gps.lng,
-          selfieIn: '',
-          selfieOut: ''
-        };
-        var photoIn = renderStampedPhoto({
-          label: 'Absen Masuk', color: '#00B14F', time: time, code: newRec.verifyCode,
-          inStr: time, outStr: '', net: '-', hasBreak: false
-        });
-        if (!photoIn) { showToast('Gagal mengambil foto. Coba lagi.', 'error'); return; }
-        newRec.selfieIn = photoIn;
-        state.records.unshift(newRec);
-        if (!saveState()) { state.records.shift(); return; }
-        updateUi();
-        renderRekap();
-        openShareSheet('in', newRec, time, photoIn);
-        return;
-      }
-
-      // stage === 'out'
-      var hasBrk = !!(rec.breakStart && rec.breakEnd);
-      var photoOut = renderStampedPhoto({
-        label: 'Absen Pulang', color: '#DC2626', time: time, code: rec.verifyCode,
-        inStr: rec.checkIn, outStr: time, net: formatDur(netMinutes(rec, time)), hasBreak: hasBrk
-      });
-      if (!photoOut) { showToast('Gagal mengambil foto. Coba lagi.', 'error'); return; }
-      rec.checkOut = time;
-      rec.selfieOut = photoOut;
-      if (!rec.lat && gps) { rec.lat = gps.lat; rec.lng = gps.lng; }
-      if (!saveState()) { rec.checkOut = ''; rec.selfieOut = ''; return; }
-      updateUi();
-      renderRekap();
-      openShareSheet('out', rec, time, photoOut);
-      return;
-    }
-
-    if (stage === 'break_start') {
-      rec.breakStart = time;
-      saveState();
-      updateUi();
-      renderRekap();
-      openShareSheet('break_start', rec, time, null);
-      return;
-    }
-
-    if (stage === 'break_end') {
-      rec.breakEnd = time;
-      saveState();
-      updateUi();
-      renderRekap();
-      openShareSheet('break_end', rec, time, null);
-    }
-  }
-
-  function skipBreak() {
-    var rec = todayRecord();
-    if (!rec || stageOf(rec) !== 'break_start') return;
-    rec.skipBreak = true;
-    saveState();
-    updateUi();
-    showToast('Lanjut ke Absen Pulang.');
-  }
-
-  /* ---------- Share helpers ---------- */
-
-  function dataUrlToFile(dataUrl, filename) {
-    var parts = dataUrl.split(',');
-    var mime = parts[0].match(/:(.*?);/)[1];
-    var bin = atob(parts[1]);
-    var arr = new Uint8Array(bin.length);
-    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-    return new File([arr], filename, { type: mime });
-  }
-
-  function downloadDataUrl(url, filename) {
-    if (!url) return;
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    showToast('Foto JPG tersimpan.');
-  }
-
-  function copyText(text, okMsg) {
-    function fallback() {
-      var ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.focus();
-      ta.select();
-      try { document.execCommand('copy'); showToast(okMsg); }
-      catch (e) { showToast('Gagal menyalin.', 'error'); }
-      ta.remove();
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () { showToast(okMsg); }).catch(fallback);
-    } else {
-      fallback();
-    }
-  }
-
-  /* ---------- Rekap ---------- */
-
-  function filteredRecords() {
-    var month = document.getElementById('filterMonth').value;
-    var member = document.getElementById('filterMember').value;
-    return state.records
-      .filter(function (r) {
-        if (month && r.date.indexOf(month) !== 0) return false;
-        if (member && member !== 'all' && r.member !== member) return false;
-        return true;
-      })
-      .sort(function (a, b) { return b.date.localeCompare(a.date); });
-  }
-
-  function renderRekap() {
-    var sel = document.getElementById('filterMember');
-    var names = [];
-    state.records.forEach(function (r) { if (names.indexOf(r.member) < 0) names.push(r.member); });
-    var prev = sel.value || 'all';
-    sel.innerHTML = '<option value="all">Semua Nama</option>' + names.map(function (n) {
-      return '<option value="' + escapeHtml(n) + '">' + escapeHtml(n) + '</option>';
-    }).join('');
-    sel.value = names.indexOf(prev) >= 0 || prev === 'all' ? prev : 'all';
-
-    var rows = filteredRecords();
-    var totalBrk = 0, totalNet = 0;
-    rows.forEach(function (r) {
-      totalBrk += diffMinutes(r.breakStart, r.breakEnd) || 0;
-      totalNet += netMinutes(r) || 0;
-    });
-
-    document.getElementById('statTotalDays').textContent = rows.length;
-    document.getElementById('statTotalBreak').textContent = totalBrk + 'm';
-    document.getElementById('statTotalHours').textContent = Math.floor(totalNet / 60) + 'j';
-
-    var list = document.getElementById('rekapListContainer');
-    var empty = document.getElementById('rekapEmptyState');
-    if (!rows.length) {
-      list.innerHTML = '';
-      empty.classList.remove('hidden');
-      return;
-    }
-    empty.classList.add('hidden');
-    list.innerHTML = rows.map(function (r) {
-      var brk = formatDur(diffMinutes(r.breakStart, r.breakEnd));
-      var net = formatDur(netMinutes(r));
-      return '<div class="py-3.5 flex items-center justify-between gap-3">' +
-        '<div class="min-w-0">' +
-          '<p class="text-sm font-bold text-ink truncate">' + escapeHtml(r.member) +
-            ' <span class="text-xs font-mono font-normal text-muted ml-1">' + escapeHtml(dateDMY(r.date)) + '</span></p>' +
-          '<p class="text-[11px] font-mono text-muted mt-0.5">Masuk ' + escapeHtml(r.checkIn || '-') +
-            ' · Istirahat ' + escapeHtml(brk) + ' · Pulang ' + escapeHtml(r.checkOut || '-') + '</p>' +
-          '<p class="text-[11px] font-semibold text-brandblue mt-0.5">Kerja bersih: ' + escapeHtml(net) +
-            ' · Kode ' + escapeHtml(r.verifyCode || '-') + '</p>' +
-        '</div>' +
-        '<div class="flex flex-col items-end gap-1.5 shrink-0">' +
-          '<button type="button" data-share-rec="' + escapeHtml(r.id) + '" class="text-xs font-semibold text-brandblue">Detail</button>' +
-          '<button type="button" data-del-rec="' + escapeHtml(r.id) + '" class="text-[11px] text-muted hover:text-absenred">Hapus</button>' +
-        '</div>' +
-      '</div>';
-    }).join('');
-  }
-
-  function buildTable(rows, delim) {
-    var head = ['Tanggal', 'Nama', 'Masuk', 'Istirahat Mulai', 'Istirahat Selesai', 'Durasi Istirahat', 'Pulang', 'Kerja Bersih', 'Kode', 'Lokasi'];
-    function esc(v) {
-      var s = String(v == null ? '' : v);
-      return delim === ',' ? '"' + s.replace(/"/g, '""') + '"' : s.replace(/[\t\n\r]/g, ' ');
-    }
-    var out = [head.map(esc).join(delim)];
-    rows.forEach(function (r) {
-      out.push([
-        r.date, r.member, r.checkIn || '', r.breakStart || '', r.breakEnd || '',
-        formatDur(diffMinutes(r.breakStart, r.breakEnd)), r.checkOut || '',
-        formatDur(netMinutes(r)), r.verifyCode || '', r.address || ''
-      ].map(esc).join(delim));
-    });
-    return out.join('\n');
-  }
-
-  /* ---------- Navigation ---------- */
-
-  function switchTab(tab) {
-    ['absensi', 'rekap', 'pengaturan'].forEach(function (t) {
-      document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
-    });
-    document.querySelectorAll('.bottom-nav-btn').forEach(function (b) {
-      b.classList.toggle('active', b.dataset.tab === tab);
-    });
-    if (tab === 'rekap') renderRekap();
-    if (tab === 'pengaturan') updateUi();
-  }
-
-  /* ---------- Events ---------- */
-
-  function bindEvents() {
-    window.addEventListener('beforeinstallprompt', function (e) {
-      e.preventDefault();
-      deferredPrompt = e;
-    });
-
-    document.querySelectorAll('.bottom-nav-btn').forEach(function (btn) {
-      btn.addEventListener('click', function () { switchTab(btn.dataset.tab); });
-    });
-    document.getElementById('openTimesheetBtn').addEventListener('click', function () { switchTab('rekap'); });
-    document.getElementById('menuShortcutBtn').addEventListener('click', function () { switchTab('pengaturan'); });
-    document.getElementById('gpsBadgeBtn').addEventListener('click', requestGps);
-    document.getElementById('refreshGpsBtn').addEventListener('click', function () {
-      requestGps();
-      showToast('Memperbarui lokasi GPS...');
-    });
-    document.getElementById('activateCameraBtn').addEventListener('click', startCamera);
-    document.getElementById('switchCameraBtn').addEventListener('click', function () {
-      facingMode = facingMode === 'user' ? 'environment' : 'user';
-      startCamera();
-    });
-    document.getElementById('skipBreakBtn').addEventListener('click', skipBreak);
-    document.getElementById('primaryAbsenBtn').addEventListener('click', handlePrimaryAction);
-
-    document.getElementById('closeShareModalBtn').addEventListener('click', function () {
-      document.getElementById('shareModal').classList.add('hidden');
-    });
-    document.getElementById('viewPhotoInBtn').addEventListener('click', function () {
-      if (share.rec && share.rec.selfieIn) {
-        setPhotoPreview(share.rec.selfieIn, 'absensi-masuk-' + share.rec.date + '.jpg');
-        markPhotoTab('in');
-      }
-    });
-    document.getElementById('viewPhotoOutBtn').addEventListener('click', function () {
-      if (share.rec && share.rec.selfieOut) {
-        setPhotoPreview(share.rec.selfieOut, 'absensi-pulang-' + share.rec.date + '.jpg');
-        markPhotoTab('out');
-      }
-    });
-    document.getElementById('copyCaptionBtn').addEventListener('click', function () {
-      copyText(share.text, 'Pesan disalin.');
-    });
-    document.getElementById('downloadShareImgBtn').addEventListener('click', function () {
-      downloadDataUrl(share.dataUrl, share.filename);
-    });
-    document.getElementById('whatsappShareBtn').addEventListener('click', function () {
-      window.open('https://wa.me/?text=' + encodeURIComponent(share.text), '_blank', 'noopener,noreferrer');
-    });
-    document.getElementById('nativeShareBtn').addEventListener('click', function () {
-      try {
-        if (share.hasPhoto && share.dataUrl && navigator.canShare) {
-          var file = dataUrlToFile(share.dataUrl, share.filename);
-          if (navigator.canShare({ files: [file] })) {
-            navigator.share({ files: [file], text: share.text, title: 'Laporan Absensi' }).catch(function () {});
-            return;
-          }
-        }
-        if (navigator.share) {
-          navigator.share({ text: share.text, title: 'Laporan Absensi' }).catch(function () {});
-          return;
-        }
-      } catch (e) {}
-      copyText(share.text, 'Pesan disalin.');
-      if (share.hasPhoto) downloadDataUrl(share.dataUrl, share.filename);
-    });
-
-    document.getElementById('filterMonth').addEventListener('change', renderRekap);
-    document.getElementById('filterMember').addEventListener('change', renderRekap);
-
-    document.getElementById('exportCsvBtn').addEventListener('click', function () {
-      var rows = filteredRecords();
-      if (!rows.length) { showToast('Tidak ada data untuk diunduh.', 'warn'); return; }
-      var blob = new Blob(['\uFEFF' + buildTable(rows, ',')], { type: 'text/csv;charset=utf-8;' });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = 'laporan-absensi-' + (document.getElementById('filterMonth').value || monthKey()) + '.csv';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-      showToast('File CSV diunduh.');
-    });
-    document.getElementById('copySheetsBtn').addEventListener('click', function () {
-      var rows = filteredRecords();
-      if (!rows.length) { showToast('Tidak ada data untuk disalin.', 'warn'); return; }
-      copyText(buildTable(rows, '\t'), 'Data disalin. Tempel di Google Sheets.');
-    });
-
-    document.getElementById('rekapListContainer').addEventListener('click', function (e) {
-      var detailBtn = e.target.closest('[data-share-rec]');
-      if (detailBtn) {
-        var rec = state.records.find(function (r) { return r.id === detailBtn.dataset.shareRec; });
-        if (!rec) return;
-        var st = rec.checkOut ? 'out' : rec.breakEnd ? 'break_end' : rec.breakStart ? 'break_start' : 'in';
-        var photo = st === 'out' ? rec.selfieOut : st === 'in' ? rec.selfieIn : null;
-        var tm = rec.checkOut || rec.breakEnd || rec.breakStart || rec.checkIn;
-        openShareSheet(st, rec, tm, photo);
-        return;
-      }
-      var delBtn = e.target.closest('[data-del-rec]');
-      if (delBtn) {
-        state.records = state.records.filter(function (r) { return r.id !== delBtn.dataset.delRec; });
-        saveState();
-        renderRekap();
-        updateUi();
-        showToast('Catatan dihapus.');
-      }
-    });
-
-    document.getElementById('saveActiveNameBtn').addEventListener('click', function () {
-      var val = document.getElementById('activeNameInput').value.trim();
-      if (!val) { showToast('Nama tidak boleh kosong.', 'warn'); return; }
-      state.userName = val;
-      saveState();
-      updateUi();
-      showToast('Nama tersimpan.');
-    });
-
-    document.getElementById('openResetModalBtn').addEventListener('click', function () {
-      document.getElementById('resetModal').classList.remove('hidden');
-    });
-    document.getElementById('cancelResetBtn').addEventListener('click', function () {
-      document.getElementById('resetModal').classList.add('hidden');
-    });
-    document.getElementById('confirmResetBtn').addEventListener('click', function () {
-      state.records = [];
-      saveState();
-      document.getElementById('resetModal').classList.add('hidden');
-      renderRekap();
-      updateUi();
-      showToast('Semua riwayat dihapus.');
-    });
-
-    document.getElementById('installAppBtn').addEventListener('click', function () {
-      if (deferredPrompt) {
-        deferredPrompt.prompt();
-        deferredPrompt = null;
-        return;
-      }
-      document.getElementById('installModal').classList.remove('hidden');
-    });
-    document.getElementById('closeInstallModalBtn').addEventListener('click', function () {
-      document.getElementById('installModal').classList.add('hidden');
-    });
-
-    document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible') { updateUi(); }
-    });
-  }
-
-  /* ---------- Init ---------- */
-
-  function init() {
-    document.getElementById('filterMonth').value = monthKey();
-    bindEvents();
-    tickClock();
-    updateUi();
-    renderRekap();
-    setInterval(tickClock, 1000);
-    setInterval(updateUi, 60000);
-    requestGps();
-    if (!state.userName) switchTab('pengaturan');
-  }
-
-  window.addEventListener('load', init);
-})();
-</script>
-</body>
-</html>

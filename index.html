@@ -2,15 +2,18 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#141413">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Hadir: absensi masuk, istirahat, dan pulang dengan foto dan lokasi.">
+<meta name="theme-color" content="#0B6FF4">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Hadir">
-<title>Hadir — Aplikasi Absensi Harian</title>
+<title>Hadir — Absensi</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script>
 tailwind.config = {
@@ -18,895 +21,571 @@ tailwind.config = {
     extend: {
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
-        mono: ['JetBrains Mono', 'monospace'],
-        serif: ['Instrument Serif', 'serif']
+        mono: ['JetBrains Mono', 'monospace']
       },
       colors: {
-        paper: '#F6F5F1',
         ink: '#141413',
-        muted: '#66635C',
-        line: '#DBD8CF',
-        surface: '#FFFFFF',
-        checkin: '#0F6B4E',
-        checkout: '#B9381E',
-        warn: '#B56E14'
+        muted: '#6B7280',
+        line: '#E5E7EB',
+        brandblue: '#0B6FF4',
+        absengreen: '#00B14F',
+        absenamber: '#D97706',
+        absenred: '#DC2626'
       }
     }
   }
-}
+};
 </script>
 <style>
-  :root {
-    --paper: #F6F5F1;
-    --ink: #141413;
-    --muted: #66635C;
-    --line: #DBD8CF;
-    --surface: #FFFFFF;
-    --checkin: #0F6B4E;
-    --checkout: #B9381E;
-    --warn: #B56E14;
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: #F3F4F6; color: #141413; font-family: 'Inter', system-ui, sans-serif; overflow-x: hidden; }
+  .tabular { font-variant-numeric: tabular-nums; }
+  .app-shell { max-width: 440px; min-height: 100dvh; margin: 0 auto; background: #FFFFFF; display: flex; flex-direction: column; position: relative; }
+  @media (min-width: 500px) {
+    .app-shell { border-left: 1px solid #E5E7EB; border-right: 1px solid #E5E7EB; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06); }
   }
-  * {
-    box-sizing: border-box;
-    -webkit-tap-highlight-color: transparent;
-  }
-  html, body {
-    margin: 0;
-    padding: 0;
-    background: var(--paper);
-    color: var(--ink);
-    font-family: 'Inter', system-ui, sans-serif;
-    overflow-x: hidden;
-  }
-  .tabular {
-    font-variant-numeric: tabular-nums;
-  }
-  .clock-display {
-    font-size: clamp(3.4rem, 11vw, 5.75rem);
-    line-height: 0.94;
-    letter-spacing: -0.045em;
-    font-weight: 600;
-  }
-  .tab-btn {
-    position: relative;
-    padding-bottom: 0.85rem;
-    transition: color 0.18s ease;
-  }
-  .tab-btn::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -1px;
-    height: 2px;
-    background: var(--ink);
-    transform: scaleX(0);
-    transition: transform 0.2s ease;
-  }
-  .tab-btn.active {
-    color: var(--ink);
-  }
-  .tab-btn.active::after {
-    transform: scaleX(1);
-  }
-  .hairline-input {
-    width: 100%;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    padding: 0.65rem 0.8rem;
-    font-size: 0.9rem;
-    color: var(--ink);
-    outline: none;
-    transition: border-color 0.15s ease;
-  }
-  .hairline-input:focus {
-    border-color: var(--ink);
-  }
-  .action-btn {
-    transition: transform 0.12s ease, background-color 0.18s ease, opacity 0.18s ease;
-  }
-  .action-btn:active {
-    transform: scale(0.985);
-  }
-  .pulse-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 9999px;
-    display: inline-block;
-    flex-shrink: 0;
-  }
-  @keyframes pulseRing {
-    0% { opacity: 1; transform: scale(1); }
-    50% { opacity: 0.45; transform: scale(1.25); }
-    100% { opacity: 1; transform: scale(1); }
-  }
-  .pulse-live {
-    animation: pulseRing 2s ease-in-out infinite;
-  }
-  @keyframes toastIn {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-  .toast-item {
-    animation: toastIn 0.22s ease forwards;
-  }
-  .camera-mirror {
-    transform: scaleX(-1);
-  }
-  .scrollbar-thin::-webkit-scrollbar {
-    height: 6px;
-    width: 6px;
-  }
-  .scrollbar-thin::-webkit-scrollbar-thumb {
-    background: #C9C5BA;
-  }
+  .camera-mirror { transform: scaleX(-1); }
+  .bottom-nav-btn { position: relative; transition: color 0.15s ease; }
+  .bottom-nav-btn.active { color: #141413; font-weight: 700; }
+  .bottom-nav-btn.active::after { content: ''; position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%); width: 5px; height: 5px; border-radius: 9999px; background: #141413; }
+  .field-input { width: 100%; border: 1px solid #D1D5DB; background: #FFFFFF; padding: 0.65rem 0.8rem; font-size: 0.9rem; color: #141413; border-radius: 10px; outline: none; transition: border-color 0.15s ease; }
+  .field-input:focus { border-color: #0B6FF4; }
+  .locked-box { background: #F9FAFB; border: 1px solid #E5E7EB; color: #1F2937; }
+  .pressable { transition: transform 0.1s ease, opacity 0.15s ease; }
+  .pressable:active { transform: scale(0.975); }
+  .btn-disabled { opacity: 0.5; cursor: not-allowed; }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .toast-item { animation: toastIn 0.2s ease forwards; }
+  @keyframes sheetUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .sheet-anim { animation: sheetUp 0.2s ease forwards; }
+  .drop-text { text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6); }
 </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body>
 
-<header class="border-b border-line bg-paper sticky top-0 z-30">
-  <div class="max-w-4xl mx-auto px-4 sm:px-6">
-    <div class="flex items-center justify-between h-14">
-      <div class="flex items-baseline gap-2.5">
-        <span class="font-serif italic text-2xl tracking-tight text-ink leading-none">Hadir.</span>
-        <span id="headerMemberBadge" class="text-xs font-mono uppercase tracking-wider text-muted truncate max-w-[140px] sm:max-w-none"></span>
+<div class="app-shell">
+
+  <header class="h-14 px-4 flex items-center justify-between bg-white border-b border-line shrink-0 z-20">
+    <button id="menuShortcutBtn" type="button" class="p-1.5 text-ink hover:opacity-70 pressable" aria-label="Pengaturan">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h12M4 17h8"/></svg>
+    </button>
+
+    <button id="gpsBadgeBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-line bg-white text-xs font-semibold text-ink pressable">
+      <span id="gpsStatusLabel">Mencari GPS</span>
+      <span id="gpsLiveDot" class="w-2 h-2 rounded-full bg-[#EF4444]"></span>
+    </button>
+
+    <button id="switchCameraBtn" type="button" class="p-1.5 text-ink hover:opacity-70 pressable" aria-label="Ganti kamera">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+    </button>
+  </header>
+
+  <main id="view-absensi" class="flex-1 flex flex-col justify-between bg-white">
+    <div class="relative w-full aspect-[3/4] bg-[#1F2937] overflow-hidden shrink-0">
+      <video id="cameraVideo" class="w-full h-full object-cover camera-mirror hidden" autoplay playsinline muted></video>
+      <canvas id="captureCanvas" class="hidden"></canvas>
+
+      <div id="cameraIdleBg" class="w-full h-full flex flex-col items-center justify-center text-center px-8 text-white bg-gradient-to-b from-[#334155] to-[#1E293B]">
+        <button id="activateCameraBtn" type="button" class="mb-3 w-14 h-14 rounded-full bg-white/15 border border-white/30 flex items-center justify-center hover:bg-white/25 pressable" aria-label="Buka kamera">
+          <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        </button>
+        <p id="cameraIdleTitle" class="text-sm font-semibold">Buka Kamera</p>
+        <p id="cameraIdleSub" class="text-[11px] text-white/70 mt-1 max-w-[220px]">Ketuk untuk mengaktifkan kamera.</p>
       </div>
-      <div class="flex items-center gap-3">
-        <button id="openInstallModalBtn" type="button" class="text-xs font-medium text-muted hover:text-ink underline underline-offset-4 transition-colors whitespace-nowrap">
-          Install PWA
+
+      <div class="absolute top-3 right-3 text-right pointer-events-none z-10 drop-text">
+        <p class="text-base font-extrabold leading-none tracking-tight"><span class="text-[#FACC15]">Hadir</span><span class="text-white">.</span></p>
+        <p class="text-[9px] font-medium text-white/90 mt-0.5">Waktu terverifikasi</p>
+      </div>
+
+      <div class="absolute right-3 bottom-16 flex flex-col items-center gap-3 z-10">
+        <span id="stageStepPill" class="px-2 py-0.5 rounded-full bg-black/55 border border-white/50 text-white text-[10px] font-semibold tabular">1/4</span>
+        <button id="refreshGpsBtn" type="button" class="w-10 h-10 rounded-full bg-black/40 border border-white/30 text-white flex items-center justify-center hover:bg-black/60 pressable" aria-label="Perbarui GPS">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
         </button>
       </div>
-    </div>
-    <nav class="flex items-center gap-6 -mb-px text-sm font-medium text-muted" aria-label="Navigasi utama">
-      <button type="button" class="tab-btn active whitespace-nowrap" data-tab="absen">Absen</button>
-      <button type="button" class="tab-btn whitespace-nowrap" data-tab="rekap">Rekap</button>
-      <button type="button" class="tab-btn whitespace-nowrap" data-tab="pengaturan">Pengaturan</button>
-    </nav>
-  </div>
-</header>
 
-<main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
-
-  <section id="view-absen" class="space-y-6">
-    <div class="border-b border-line pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-      <div>
-        <p id="liveDateText" class="text-xs font-mono uppercase tracking-[0.14em] text-muted mb-2"></p>
-        <div id="liveClockText" class="clock-display tabular text-ink">00:00<span class="text-muted text-3xl sm:text-5xl font-normal">:00</span></div>
-      </div>
-      <div class="flex flex-col sm:items-end gap-2">
-        <div class="flex items-center gap-2 text-xs font-mono uppercase tracking-wider">
-          <span id="todayStatusDot" class="pulse-dot bg-muted"></span>
-          <span id="todayStatusLabel" class="text-ink font-medium">Belum Absen Masuk</span>
+      <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-3.5 pb-3 pt-12 pointer-events-none z-10">
+        <div class="inline-flex items-stretch rounded overflow-hidden shadow mb-2">
+          <span id="liveBadgeMode" class="bg-absengreen text-white text-xs font-bold px-2.5 py-1 flex items-center">Absen Masuk</span>
+          <span id="liveClockOverlay" class="bg-white/95 text-[#111827] text-2xl font-extrabold px-2.5 py-0.5 tabular leading-tight">00:00</span>
         </div>
-        <div class="flex items-center gap-2">
-          <label for="activeMemberSelect" class="text-xs text-muted">Anggota:</label>
-          <select id="activeMemberSelect" class="bg-surface border border-line px-2.5 py-1 text-xs font-medium text-ink focus:outline-none focus:border-ink"></select>
+        <div class="border-l-[3px] border-brandblue pl-2.5 text-white drop-text pr-12 space-y-0.5">
+          <p id="liveDateOverlay" class="text-sm font-bold leading-snug"></p>
+          <p id="liveAddressOverlay" class="text-xs leading-snug text-white/95 line-clamp-2"></p>
         </div>
+        <p class="text-[10px] text-white/90 flex items-center gap-1 mt-1.5 drop-text">
+          <span>&#10003;</span> <span id="liveMemberTag" class="font-semibold"></span>
+        </p>
       </div>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
-      <div class="lg:col-span-7 space-y-4">
-        <div class="flex items-center justify-between">
-          <h2 class="text-xs font-mono uppercase tracking-[0.12em] text-muted">Foto Selfie Verifikasi</h2>
-          <div class="flex items-center gap-3">
-            <button id="toggleCameraBtn" type="button" class="text-xs font-medium text-ink underline underline-offset-4 hover:opacity-70">
-              Buka Kamera
-            </button>
-            <label for="selfieFileInput" class="text-xs font-medium text-muted underline underline-offset-4 hover:text-ink cursor-pointer">
-              Pilih Foto
-            </label>
-            <input id="selfieFileInput" type="file" accept="image/*" capture="user" class="hidden">
-          </div>
-        </div>
-
-        <div class="relative aspect-[3/4] max-w-[420px] mx-auto lg:mx-0 w-full bg-[#ECEAE3] border border-line overflow-hidden flex items-center justify-center">
-          <video id="cameraVideo" class="w-full h-full object-cover camera-mirror hidden" autoplay playsinline muted></video>
-          <img id="selfiePreview" class="w-full h-full object-cover hidden" alt="Hasil foto selfie absensi">
-          <canvas id="captureCanvas" class="hidden"></canvas>
-
-          <div id="cameraPlaceholder" class="text-center px-6 space-y-2">
-            <svg class="w-9 h-9 mx-auto text-muted" fill="none" stroke="currentColor" stroke-width="1.4" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
-            </svg>
-            <p class="text-sm text-ink font-medium">Kamera belum aktif</p>
-            <p class="text-xs text-muted max-w-xs mx-auto">Buka kamera portrait 3:4 untuk mengambil selfie berstempel, atau pilih foto dari perangkat.</p>
-          </div>
-
-          <div id="cameraOverlayStamp" class="hidden pointer-events-none absolute inset-0 flex flex-col justify-between">
-            <div class="flex items-start justify-between p-3">
-              <div class="w-20 h-20 rounded-sm overflow-hidden border border-white/30 bg-[#1B2B44] relative shadow-md">
-                <svg viewBox="0 0 80 80" class="w-full h-full">
-                  <rect width="80" height="80" fill="#1C2E4A"/>
-                  <path d="M0 18 L80 26 M0 52 L80 44 M22 0 L18 80 M54 0 L62 80" stroke="#314C73" stroke-width="2.2" fill="none"/>
-                  <path d="M36 0 L32 80" stroke="#D9E2EC" stroke-width="3" fill="none"/>
-                  <path d="M40 38 L22 22 L18 38 Z" fill="rgba(52, 211, 153, 0.35)"/>
-                  <circle cx="40" cy="38" r="7" fill="#0B6FF4" stroke="#FFFFFF" stroke-width="2"/>
-                </svg>
-              </div>
-              <div class="text-right drop-shadow">
-                <p class="text-base font-bold leading-none"><span class="text-[#FACC15]">Hadir</span><span class="text-white">mark</span></p>
-                <p class="text-[10px] text-white/95 font-medium mt-0.5">Foto 100% akurat</p>
-              </div>
-            </div>
-
-            <div class="absolute right-1.5 top-1/2 -translate-y-1/2 origin-center -rotate-90 text-[8px] font-mono tracking-wider text-white/80 whitespace-nowrap drop-shadow">
-              <span id="overlayVerifyCode">HDR0000000000</span> Hadir Verified
-            </div>
-
-            <div class="w-full">
-              <div class="px-3 pb-2.5 bg-gradient-to-t from-black/65 via-black/30 to-transparent pt-8 space-y-1.5">
-                <div class="inline-flex items-stretch rounded overflow-hidden shadow">
-                  <span id="overlayBadgeLabel" class="bg-[#0B6FF4] text-white text-xs font-semibold px-2.5 py-1 flex items-center">Absen Masuk</span>
-                  <span id="overlayTimeText" class="bg-white/95 text-[#141413] text-sm font-bold px-2.5 py-1 tabular leading-none flex items-center">00:00</span>
-                </div>
-                <div class="border-l-[3px] border-[#0B6FF4] pl-2 text-white drop-shadow space-y-0.5">
-                  <p id="overlayFullDateText" class="text-xs font-semibold leading-tight"></p>
-                  <p id="overlayAddressText" class="text-[10px] leading-snug text-white/95 line-clamp-3"></p>
-                </div>
-                <p class="text-[9px] text-white/85 flex items-center gap-1 drop-shadow">
-                  <span>&#10003;</span> Hadir menjamin keaslian waktu
-                </p>
-              </div>
-              <div class="bg-[#0B6FF4] text-white px-3 py-2 grid grid-cols-2 gap-2">
-                <div>
-                  <p class="text-[9px] text-white/85 leading-none">Bertugas</p>
-                  <p id="overlayShiftRange" class="text-sm font-semibold tabular leading-tight mt-0.5">--:-- - --:--</p>
-                </div>
-                <div>
-                  <p class="text-[9px] text-white/85 leading-none">Kerja</p>
-                  <p id="overlayWorkDuration" class="text-sm font-semibold tabular leading-tight mt-0.5">—</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <button id="captureSnapBtn" type="button" class="hidden absolute bottom-20 left-1/2 -translate-x-1/2 bg-white text-ink border border-ink px-5 py-2 text-xs font-semibold uppercase tracking-wider shadow-md hover:bg-ink hover:text-white transition-colors z-10">
-            Ambil Foto
-          </button>
-          <div id="previewActionOverlay" class="hidden absolute top-3 right-3 flex items-center gap-1.5 z-10">
-            <button id="downloadSnapBtn" type="button" class="bg-[#0B6FF4] text-white px-2.5 py-1.5 text-xs font-medium shadow hover:opacity-90 transition-opacity">
-              Simpan JPG
-            </button>
-            <button id="retakeSnapBtn" type="button" class="bg-ink/85 text-white px-2.5 py-1.5 text-xs font-medium shadow hover:bg-ink transition-colors">
-              Ulangi
-            </button>
-          </div>
-          <span id="overlayGpsText" class="hidden"></span>
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted max-w-[420px]">
-          <span id="selfieStatusText">Belum ada foto selfie diambil.</span>
-          <button id="usePlaceholderSnapBtn" type="button" class="underline underline-offset-4 hover:text-ink hidden">
-            Gunakan stempel uji coba
-          </button>
-        </div>
-      </div>
-
-      <div class="lg:col-span-5 flex flex-col justify-between gap-6">
-        <div class="space-y-5">
-          <div class="border-t border-line pt-4 lg:border-t-0 lg:pt-0 space-y-2.5">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-mono uppercase tracking-[0.12em] text-muted">Lokasi GPS</span>
-              <button id="refreshGpsBtn" type="button" class="text-xs font-medium text-ink underline underline-offset-4 hover:opacity-70">
-                Perbarui GPS
-              </button>
-            </div>
-            <div class="bg-surface border border-line p-3.5 space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <span id="gpsStatusBadge" class="inline-flex items-center gap-1.5 text-xs font-semibold text-muted">
-                  <span class="pulse-dot bg-muted"></span>
-                  Menunggu sinyal
-                </span>
-                <span id="gpsDistanceText" class="text-xs font-mono tabular text-ink">—</span>
-              </div>
-              <p id="gpsCoordsText" class="text-xs font-mono text-muted tabular">Koordinat: belum terbaca</p>
-              <p id="gpsRadiusInfo" class="text-xs text-muted border-t border-line pt-2"></p>
-            </div>
-            <div id="gpsFallbackBar" class="hidden flex items-center justify-between gap-2 text-xs text-warn bg-[#FBF4E9] border border-[#E7D0A7] px-3 py-2">
-              <span>GPS browser tidak aktif.</span>
-              <button id="simulateInsideBtn" type="button" class="font-semibold underline underline-offset-2 text-ink whitespace-nowrap">Simulasikan di Lokasi</button>
-            </div>
-          </div>
-
-          <div class="space-y-2">
-            <label for="attendanceNote" class="block text-xs font-mono uppercase tracking-[0.12em] text-muted">Catatan (Opsional)</label>
-            <input id="attendanceNote" type="text" class="hairline-input" placeholder="Misal: Shift pagi, tugas luar, dll.">
-          </div>
-
-          <div class="grid grid-cols-2 border-y border-line py-3.5 gap-4">
-            <div>
-              <p class="text-[11px] font-mono uppercase tracking-wider text-muted mb-1">Masuk Hari Ini</p>
-              <p id="todayInTime" class="text-lg font-mono font-semibold tabular text-ink">—</p>
-            </div>
-            <div class="border-l border-line pl-4">
-              <p class="text-[11px] font-mono uppercase tracking-wider text-muted mb-1">Pulang Hari Ini</p>
-              <p id="todayOutTime" class="text-lg font-mono font-semibold tabular text-ink">—</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="space-y-2.5">
-          <button id="primaryAttendanceBtn" type="button" class="action-btn w-full py-4 px-5 bg-checkin text-white text-sm font-semibold uppercase tracking-[0.1em] hover:opacity-95 disabled:opacity-45 disabled:cursor-not-allowed">
-            Absen Masuk
-          </button>
-          <p id="actionHintText" class="text-xs text-muted text-center">Ambil selfie dan pastikan lokasi terbaca sebelum absen.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="view-rekap" class="hidden space-y-6">
-    <div class="border-b border-line pb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-      <div>
-        <h1 class="font-serif text-3xl sm:text-4xl text-ink leading-none mb-1">Rekap Kehadiran</h1>
-        <p class="text-sm text-muted">Pantau jam masuk, pulang, durasi kerja, dan ekspor langsung ke Excel atau Google Sheets.</p>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <button id="copySheetsBtn" type="button" class="bg-surface border border-ink text-ink px-3.5 py-2 text-xs font-semibold uppercase tracking-wider hover:bg-ink hover:text-white transition-colors">
-          Salin ke Sheets
-        </button>
-        <button id="exportCsvBtn" type="button" class="bg-ink text-white px-3.5 py-2 text-xs font-semibold uppercase tracking-wider hover:opacity-90 transition-opacity">
-          Export Excel (.CSV)
-        </button>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-2 sm:grid-cols-4 border-b border-line pb-5 gap-y-4">
-      <div class="pr-4">
-        <p class="text-[11px] font-mono uppercase tracking-wider text-muted mb-1">Total Absen</p>
-        <p id="statTotalDays" class="text-3xl font-semibold tabular text-ink">0</p>
-      </div>
-      <div class="sm:border-l border-line sm:pl-4 pr-4">
-        <p class="text-[11px] font-mono uppercase tracking-wider text-muted mb-1">Tepat Waktu</p>
-        <p id="statOnTime" class="text-3xl font-semibold tabular text-checkin">0</p>
-      </div>
-      <div class="sm:border-l border-line sm:pl-4 pr-4">
-        <p class="text-[11px] font-mono uppercase tracking-wider text-muted mb-1">Terlambat</p>
-        <p id="statLate" class="text-3xl font-semibold tabular text-warn">0</p>
-      </div>
-      <div class="sm:border-l border-line sm:pl-4">
-        <p class="text-[11px] font-mono uppercase tracking-wider text-muted mb-1">Total Jam</p>
-        <p id="statTotalHours" class="text-3xl font-semibold tabular text-ink">0j</p>
-      </div>
-    </div>
-
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2">
-        <input id="filterMonth" type="month" class="bg-surface border border-line px-2.5 py-1.5 text-xs font-mono text-ink focus:outline-none focus:border-ink">
-        <select id="filterMember" class="bg-surface border border-line px-2.5 py-1.5 text-xs font-medium text-ink focus:outline-none focus:border-ink"></select>
-        <select id="filterStatus" class="bg-surface border border-line px-2.5 py-1.5 text-xs font-medium text-ink focus:outline-none focus:border-ink">
-          <option value="all">Semua Status</option>
-          <option value="Tepat Waktu">Tepat Waktu</option>
-          <option value="Terlambat">Terlambat</option>
-          <option value="Di Luar Radius">Di Luar Radius</option>
-        </select>
-      </div>
-      <button id="loadSampleBtn" type="button" class="text-xs font-medium text-muted underline underline-offset-4 hover:text-ink self-start sm:self-auto">
-        Muat data contoh
-      </button>
-    </div>
-
-    <div class="overflow-x-auto scrollbar-thin border-t border-line">
-      <table class="w-full text-left border-collapse min-w-[680px]">
-        <thead>
-          <tr class="border-b border-line text-[11px] font-mono uppercase tracking-wider text-muted">
-            <th class="py-3 pr-3">Tanggal</th>
-            <th class="py-3 px-3">Nama</th>
-            <th class="py-3 px-3">Masuk</th>
-            <th class="py-3 px-3">Pulang</th>
-            <th class="py-3 px-3">Durasi</th>
-            <th class="py-3 px-3">Status</th>
-            <th class="py-3 px-3">Jarak</th>
-            <th class="py-3 px-3">Selfie</th>
-            <th class="py-3 pl-3 text-right">Aksi</th>
-          </tr>
-        </thead>
-        <tbody id="historyTableBody" class="divide-y divide-line text-sm"></tbody>
-      </table>
-    </div>
-    <div id="historyEmptyState" class="py-12 text-center space-y-2 border-b border-line">
-      <p class="text-sm font-medium text-ink">Belum ada riwayat absensi pada filter ini.</p>
-      <p class="text-xs text-muted">Mulai lakukan absen di tab Absen, atau tekan "Muat data contoh" untuk menguji laporan &amp; ekspor.</p>
-    </div>
-  </section>
-
-  <section id="view-pengaturan" class="hidden space-y-8">
-    <div class="border-b border-line pb-4">
-      <h1 class="font-serif text-3xl sm:text-4xl text-ink leading-none mb-1">Pengaturan</h1>
-      <p class="text-sm text-muted">Atur jadwal masuk, titik lokasi GPS, radius absen, dan daftar anggota tim.</p>
-    </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-      <div class="space-y-4">
-        <h2 class="text-xs font-mono uppercase tracking-[0.12em] text-muted border-b border-line pb-2">Titik Lokasi &amp; Radius GPS</h2>
-        <div class="space-y-3">
-          <div>
-            <label for="settingLocationName" class="block text-xs font-medium text-ink mb-1">Nama Lokasi</label>
-            <input id="settingLocationName" type="text" class="hairline-input" placeholder="Kantor / Studio / Toko">
-          </div>
-          <div>
-            <label for="settingLocationAddress" class="block text-xs font-medium text-ink mb-1">Alamat Lengkap (untuk stempel foto)</label>
-            <textarea id="settingLocationAddress" rows="2" class="hairline-input text-xs resize-none" placeholder="Jl. Contoh No. 21, Kota, Provinsi"></textarea>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label for="settingLat" class="block text-xs font-medium text-ink mb-1">Latitude</label>
-              <input id="settingLat" type="number" step="0.000001" class="hairline-input font-mono text-xs">
-            </div>
-            <div>
-              <label for="settingLng" class="block text-xs font-medium text-ink mb-1">Longitude</label>
-              <input id="settingLng" type="number" step="0.000001" class="hairline-input font-mono text-xs">
-            </div>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label for="settingRadius" class="block text-xs font-medium text-ink mb-1">Radius (Meter)</label>
-              <input id="settingRadius" type="number" min="10" max="5000" step="10" class="hairline-input font-mono text-xs">
-            </div>
-            <div>
-              <label for="settingShiftTime" class="block text-xs font-medium text-ink mb-1">Jam Masuk Target</label>
-              <input id="settingShiftTime" type="time" class="hairline-input font-mono text-xs">
-            </div>
-          </div>
-          <div class="flex items-center gap-2 pt-1">
-            <input id="settingStrictRadius" type="checkbox" class="w-4 h-4 accent-[#141413]">
-            <label for="settingStrictRadius" class="text-xs text-ink">Kunci tombol absen jika di luar radius</label>
-          </div>
-          <div class="flex flex-wrap gap-2 pt-2">
-            <button id="useCurrentAsOfficeBtn" type="button" class="bg-surface border border-ink text-ink px-3 py-2 text-xs font-medium hover:bg-ink hover:text-white transition-colors">
-              Pakai Lokasi GPS Saya
-            </button>
-            <button id="saveSettingsBtn" type="button" class="bg-ink text-white px-4 py-2 text-xs font-semibold uppercase tracking-wider hover:opacity-90 transition-opacity">
-              Simpan Pengaturan
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div class="space-y-4">
-        <h2 class="text-xs font-mono uppercase tracking-[0.12em] text-muted border-b border-line pb-2">Daftar Anggota Tim</h2>
-        <div class="flex gap-2">
-          <input id="newMemberInput" type="text" class="hairline-input" placeholder="Tambah nama anggota baru">
-          <button id="addMemberBtn" type="button" class="bg-ink text-white px-4 py-2 text-xs font-semibold uppercase tracking-wider whitespace-nowrap hover:opacity-90">
-            Tambah
-          </button>
-        </div>
-        <ul id="memberListContainer" class="divide-y divide-line border-y border-line"></ul>
-
-        <div class="pt-4 space-y-2">
-          <h3 class="text-xs font-mono uppercase tracking-[0.12em] text-muted">Manajemen Data</h3>
-          <div class="flex flex-wrap gap-2">
-            <button id="openResetModalBtn" type="button" class="bg-surface border border-checkout text-checkout px-3 py-2 text-xs font-medium hover:bg-checkout hover:text-white transition-colors">
-              Hapus Semua Riwayat
-            </button>
-          </div>
-          <p class="text-[11px] text-muted">Data tersimpan lokal di browser perangkat ini dan siap diekspor ke CSV / Google Sheets kapan saja.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-</main>
-
-<div id="photoModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-  <div class="bg-surface border border-ink max-w-md w-full overflow-hidden">
-    <div class="flex items-center justify-between px-4 py-3 border-b border-line">
-      <p id="photoModalTitle" class="text-xs font-mono uppercase tracking-wider text-ink font-semibold">Bukti Selfie</p>
-      <button id="closePhotoModalBtn" type="button" class="text-xs font-medium text-muted hover:text-ink">Tutup</button>
-    </div>
-    <div class="p-4 space-y-3">
-      <img id="photoModalImg" class="w-full max-h-[65vh] object-contain border border-line bg-[#141413]" alt="Foto selfie">
+    <div class="flex-1 flex flex-col justify-between py-3.5 px-4 gap-3 bg-white">
       <div class="flex items-center justify-between gap-2">
-        <p id="photoModalMeta" class="text-xs font-mono text-muted"></p>
-        <button id="downloadModalPhotoBtn" type="button" class="bg-[#0B6FF4] text-white px-3 py-1.5 text-xs font-semibold hover:opacity-90 whitespace-nowrap">Simpan JPG</button>
+        <div class="flex items-center gap-1.5 text-[10px] font-semibold">
+          <span id="chipIn" class="px-2 py-1 rounded bg-[#F3F4F6] text-muted">Masuk</span>
+          <span id="chipBreakStart" class="px-2 py-1 rounded bg-[#F3F4F6] text-muted">Istirahat</span>
+          <span id="chipBreakEnd" class="px-2 py-1 rounded bg-[#F3F4F6] text-muted">Kembali</span>
+          <span id="chipOut" class="px-2 py-1 rounded bg-[#F3F4F6] text-muted">Pulang</span>
+        </div>
+        <button id="openTimesheetBtn" type="button" class="text-[11px] font-semibold text-brandblue whitespace-nowrap hover:underline">Riwayat &rsaquo;</button>
+      </div>
+
+      <div class="w-full flex flex-col items-center gap-2">
+        <button id="primaryAbsenBtn" type="button" class="pressable w-full py-3.5 rounded-xl bg-absengreen text-white text-base font-bold flex items-center justify-center gap-2 shadow-sm hover:opacity-95">
+          <span id="primaryAbsenLabel">Absen Masuk</span>
+        </button>
+        <div class="flex items-center justify-center gap-3">
+          <p id="statusSubHint" class="text-[11px] text-muted text-center"></p>
+          <button id="skipBreakBtn" type="button" class="hidden text-[11px] font-semibold text-absenred underline underline-offset-2 whitespace-nowrap">Langsung Pulang</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <section id="view-rekap" class="hidden flex-1 bg-white px-4 py-5 space-y-5 overflow-y-auto">
+    <div class="flex items-start justify-between gap-3 border-b border-line pb-4">
+      <div>
+        <h1 class="text-xl font-bold text-ink leading-tight">Laporan Kehadiran</h1>
+        <p class="text-xs text-muted mt-0.5">Rekap jam kerja bersih dan ekspor data.</p>
+      </div>
+      <div class="flex gap-1.5 shrink-0">
+        <button id="copySheetsBtn" type="button" class="border border-ink text-ink px-2.5 py-1.5 rounded-lg text-[11px] font-semibold hover:bg-ink hover:text-white transition-colors">Salin</button>
+        <button id="exportCsvBtn" type="button" class="bg-ink text-white px-2.5 py-1.5 rounded-lg text-[11px] font-semibold hover:opacity-90">CSV</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-3 gap-2 text-center border-b border-line pb-4">
+      <div>
+        <p class="text-[10px] text-muted uppercase tracking-wide">Hari</p>
+        <p id="statTotalDays" class="text-xl font-bold tabular text-ink">0</p>
+      </div>
+      <div>
+        <p class="text-[10px] text-muted uppercase tracking-wide">Istirahat</p>
+        <p id="statTotalBreak" class="text-xl font-bold tabular text-absenamber">0m</p>
+      </div>
+      <div>
+        <p class="text-[10px] text-muted uppercase tracking-wide">Kerja Bersih</p>
+        <p id="statTotalHours" class="text-xl font-bold tabular text-brandblue">0j</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <input id="filterMonth" type="month" class="border border-line rounded-lg px-2.5 py-1.5 text-xs font-mono text-ink">
+      <select id="filterMember" class="border border-line rounded-lg px-2.5 py-1.5 text-xs text-ink"></select>
+    </div>
+
+    <div id="rekapListContainer" class="divide-y divide-line border-t border-line"></div>
+    <div id="rekapEmptyState" class="py-12 text-center space-y-1">
+      <p class="text-sm font-semibold text-ink">Belum ada data kehadiran</p>
+      <p class="text-xs text-muted">Catatan absensi akan muncul di sini.</p>
+    </div>
+  </section>
+
+  <section id="view-pengaturan" class="hidden flex-1 bg-white px-4 py-5 space-y-6 overflow-y-auto">
+    <div class="border-b border-line pb-3 flex items-center justify-between">
+      <h1 class="text-xl font-bold text-ink leading-tight">Pengaturan</h1>
+      <button id="installAppBtn" type="button" class="text-xs font-semibold text-brandblue hover:underline">Pasang Aplikasi</button>
+    </div>
+
+    <div class="space-y-2.5">
+      <label for="activeNameInput" class="block text-xs font-bold uppercase tracking-wider text-muted">Nama Lengkap</label>
+      <div class="flex gap-2">
+        <input id="activeNameInput" type="text" maxlength="60" autocomplete="name" class="field-input" placeholder="Contoh: Budi Santoso">
+        <button id="saveActiveNameBtn" type="button" class="bg-brandblue text-white px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap pressable">Simpan</button>
+      </div>
+      <p class="text-[11px] text-muted">Nama ini tercantum di foto dan pesan absensi.</p>
+    </div>
+
+    <div class="space-y-2 border-t border-line pt-5">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-muted">Lokasi GPS Saat Ini</h2>
+      <div class="locked-box rounded-xl p-3.5 space-y-1 text-xs">
+        <p id="settingsGpsCoords" class="font-mono font-semibold text-ink">Menunggu sinyal GPS...</p>
+        <p id="settingsGpsAddress" class="text-muted leading-snug">Alamat tampil otomatis saat GPS aktif.</p>
+      </div>
+    </div>
+
+    <div class="border-t border-line pt-4">
+      <button id="openResetModalBtn" type="button" class="text-xs font-semibold text-absenred hover:underline">Hapus semua riwayat absensi</button>
+    </div>
+  </section>
+
+  <nav class="h-14 border-t border-line bg-white flex items-center justify-around px-2 shrink-0 z-20" aria-label="Navigasi bawah">
+    <button type="button" class="bottom-nav-btn text-sm text-muted px-4 py-1" data-tab="rekap">Laporan</button>
+    <button type="button" class="bottom-nav-btn active text-sm text-muted px-4 py-1" data-tab="absensi">Absensi</button>
+    <button type="button" class="bottom-nav-btn text-sm text-muted px-4 py-1" data-tab="pengaturan">Pengaturan</button>
+  </nav>
+
+</div>
+
+<div id="shareModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <div class="sheet-anim bg-white w-full max-w-[440px] max-h-[94dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl">
+    <div class="sticky top-0 bg-white px-4 py-3 border-b border-line flex items-center justify-between z-10">
+      <div>
+        <h3 id="shareModalTitle" class="text-sm font-bold text-ink">Tercatat</h3>
+        <p id="shareModalSub" class="text-[11px] text-muted"></p>
+      </div>
+      <button id="closeShareModalBtn" type="button" class="text-xs font-semibold text-muted hover:text-ink">Tutup</button>
+    </div>
+
+    <div class="p-4 space-y-4">
+      <div id="sharePhotoWrapper" class="space-y-2">
+        <div class="rounded-xl overflow-hidden border border-line bg-[#111827]">
+          <img id="sharePreviewImg" class="w-full max-h-[340px] object-contain mx-auto" alt="Foto absensi">
+        </div>
+        <div id="photoSwitchTabs" class="hidden flex gap-2 justify-center">
+          <button id="viewPhotoInBtn" type="button" class="px-3 py-1 rounded-full text-[11px] font-semibold bg-ink text-white">Foto Masuk</button>
+          <button id="viewPhotoOutBtn" type="button" class="px-3 py-1 rounded-full text-[11px] font-semibold bg-[#F3F4F6] text-muted">Foto Pulang</button>
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-ink">Pesan WhatsApp</span>
+          <button id="copyCaptionBtn" type="button" class="text-xs font-semibold text-brandblue hover:underline">Salin</button>
+        </div>
+        <textarea id="shareMessageBox" rows="9" readonly class="locked-box w-full rounded-xl p-3 font-mono text-xs leading-relaxed resize-none focus:outline-none"></textarea>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="nativeShareBtn" type="button" class="pressable col-span-2 bg-absengreen text-white py-3.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 hover:opacity-95">
+          <span id="nativeShareBtnLabel">Bagikan</span>
+        </button>
+        <button id="whatsappShareBtn" type="button" class="pressable bg-[#128C7E] text-white py-2.5 rounded-xl text-xs font-bold hover:opacity-95">WhatsApp</button>
+        <button id="downloadShareImgBtn" type="button" class="pressable border border-ink text-ink py-2.5 rounded-xl text-xs font-bold hover:bg-ink hover:text-white transition-colors">Simpan JPG</button>
       </div>
     </div>
   </div>
 </div>
 
 <div id="resetModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-  <div class="bg-surface border border-ink max-w-sm w-full p-5 space-y-4">
-    <h3 class="font-serif text-2xl text-ink leading-none">Hapus semua riwayat?</h3>
-    <p class="text-sm text-muted">Semua catatan absensi di perangkat ini akan dihapus permanen. Pastikan kamu sudah ekspor CSV bila diperlukan.</p>
-    <div class="flex justify-end gap-2 pt-2">
-      <button id="cancelResetBtn" type="button" class="bg-surface border border-line px-4 py-2 text-xs font-medium text-ink hover:border-ink">Batal</button>
-      <button id="confirmResetBtn" type="button" class="bg-checkout text-white px-4 py-2 text-xs font-semibold uppercase tracking-wider hover:opacity-90">Ya, Hapus</button>
+  <div class="bg-white rounded-2xl border border-line max-w-xs w-full p-5 space-y-4">
+    <h3 class="text-base font-bold text-ink">Hapus semua riwayat?</h3>
+    <p class="text-xs text-muted">Semua catatan absensi di perangkat ini akan dihapus permanen. Unduh CSV terlebih dahulu jika masih dibutuhkan.</p>
+    <div class="flex justify-end gap-2">
+      <button id="cancelResetBtn" type="button" class="border border-line px-3.5 py-2 rounded-xl text-xs font-semibold">Batal</button>
+      <button id="confirmResetBtn" type="button" class="bg-absenred text-white px-3.5 py-2 rounded-xl text-xs font-bold">Hapus</button>
     </div>
   </div>
 </div>
 
 <div id="installModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-  <div class="bg-surface border border-ink max-w-md w-full p-5 space-y-4">
-    <div class="flex items-start justify-between gap-4">
-      <h3 class="font-serif text-2xl text-ink leading-none">Pasang di Layar Utama Android</h3>
-      <button id="closeInstallModalBtn" type="button" class="text-xs font-medium text-muted hover:text-ink">Tutup</button>
+  <div class="bg-white rounded-2xl border border-line max-w-xs w-full p-5 space-y-3">
+    <div class="flex items-center justify-between">
+      <h3 class="text-base font-bold text-ink">Pasang Aplikasi</h3>
+      <button id="closeInstallModalBtn" type="button" class="text-xs font-semibold text-muted">Tutup</button>
     </div>
-    <ol class="text-sm text-ink space-y-2.5 list-decimal list-inside">
-      <li>Upload file HTML ini ke hosting HTTPS gratis seperti <strong>GitHub Pages</strong>, <strong>Netlify Drop</strong>, atau <strong>Cloudflare Pages</strong> agar kamera &amp; GPS berjalan penuh di Android.</li>
-      <li>Buka URL tersebut lewat <strong>Google Chrome</strong> di HP Android.</li>
-      <li>Ketuk menu titik tiga (⋮) di kanan atas lalu pilih <strong>Tambahkan ke layar utama</strong> / <strong>Install aplikasi</strong>.</li>
-    </ol>
-    <p class="text-xs text-muted border-t border-line pt-3">Tips: Untuk sinkronisasi tim otomatis ke Google Sheets, nanti file ini bisa dihubungkan ke <strong>Google Apps Script Web App</strong> sebagai backend gratis.</p>
+    <p class="text-xs text-muted leading-relaxed">Buka menu titik tiga di Chrome, lalu pilih <strong>Tambahkan ke layar utama</strong>.</p>
   </div>
 </div>
 
-<div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none px-4 sm:px-0"></div>
+<div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 w-[90%] max-w-[380px] pointer-events-none"></div>
 
 <script>
 (function () {
-  const STORAGE_KEY = 'hadir_pwa_state_v1';
+  'use strict';
 
-  const DEFAULT_STATE = {
-    settings: {
-      locationName: 'Kantor Utama',
-      locationAddress: 'Jl. Cibaligo No.21, Cibeureum, Kec. Cimahi Sel., Kota Cimahi, Jawa Barat 40535',
-      officeLat: -6.9175,
-      officeLng: 107.6191,
-      radiusMeters: 150,
-      shiftStart: '08:30',
-      strictRadius: false
-    },
-    members: ['Panji', 'Risma'],
-    activeMember: 'Panji',
-    records: []
-  };
+  var STORAGE_KEY = 'hadir_app_v5';
+  var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  var MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  var DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
-  let state = loadState();
-  let currentTab = 'absen';
-  let currentGps = null;
-  let gpsError = null;
-  let cameraStream = null;
-  let capturedSelfie = null;
-  let clockTimer = null;
-  let resolvedAddress = '';
-  let lastVerifyCode = '';
-  let modalPhotoUrl = '';
-  let modalPhotoName = 'absensi.jpg';
+  var state = loadState();
+  var gps = null;
+  var gpsError = '';
+  var address = '';
+  var lastGeocodeAt = 0;
+  var stream = null;
+  var facingMode = 'user';
+  var deferredPrompt = null;
+  var share = { dataUrl: '', filename: '', text: '', hasPhoto: false, rec: null };
+
+  /* ---------- Storage ---------- */
 
   function loadState() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return structuredClone(DEFAULT_STATE);
-      const parsed = JSON.parse(raw);
-      return {
-        settings: Object.assign({}, DEFAULT_STATE.settings, parsed.settings || {}),
-        members: Array.isArray(parsed.members) && parsed.members.length ? parsed.members : [...DEFAULT_STATE.members],
-        activeMember: parsed.activeMember || (parsed.members && parsed.members[0]) || 'Panji',
-        records: Array.isArray(parsed.records) ? parsed.records : []
-      };
-    } catch (e) {
-      return structuredClone(DEFAULT_STATE);
-    }
+      var parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (parsed && typeof parsed === 'object') {
+        return {
+          userName: String(parsed.userName || '').trim(),
+          records: Array.isArray(parsed.records) ? parsed.records : []
+        };
+      }
+    } catch (e) {}
+    return { userName: '', records: [] };
   }
 
   function saveState() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      return true;
     } catch (e) {
-      showToast('Penyimpanan penuh. Hapus foto lama atau ekspor CSV.', 'warn');
+      showToast('Penyimpanan perangkat penuh. Unduh CSV lalu hapus riwayat lama.', 'warn');
+      return false;
     }
   }
 
-  function escapeHtml(str) {
-    return String(str == null ? '' : str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
+  /* ---------- Formatting helpers ---------- */
 
-  function pad(n) {
-    return String(n).padStart(2, '0');
-  }
+  function pad(n) { return String(n).padStart(2, '0'); }
 
-  function getTodayKey(dateObj) {
-    const d = dateObj || new Date();
+  function todayKey(d) {
+    d = d || new Date();
     return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
   }
 
-  function getCurrentMonthKey() {
-    const d = new Date();
+  function monthKey(d) {
+    d = d || new Date();
     return d.getFullYear() + '-' + pad(d.getMonth() + 1);
   }
 
-  function formatTime(dateObj) {
-    return pad(dateObj.getHours()) + ':' + pad(dateObj.getMinutes());
+  function timeKey(d) { return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+
+  function dateDMY(key) {
+    var p = String(key || '').split('-');
+    return p.length === 3 ? p[2] + '-' + p[1] + '-' + p[0] : key;
   }
 
-  function formatDateIndo(dateKey) {
-    const parts = dateKey.split('-');
-    if (parts.length !== 3) return dateKey;
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-    const mIdx = Math.max(0, Math.min(11, parseInt(parts[1], 10) - 1));
-    return parts[2] + ' ' + months[mIdx] + ' ' + parts[0];
+  function dateIndo(d) {
+    return DAYS[d.getDay()] + ', ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
   }
 
-  function calcDurationMinutes(inTime, outTime) {
-    if (!inTime || !outTime) return null;
-    const [ih, im] = inTime.split(':').map(Number);
-    const [oh, om] = outTime.split(':').map(Number);
-    if (Number.isNaN(ih) || Number.isNaN(im) || Number.isNaN(oh) || Number.isNaN(om)) return null;
-    const diff = (oh * 60 + om) - (ih * 60 + im);
-    return diff >= 0 ? diff : null;
+  function toMinutes(hhmm) {
+    if (!hhmm || hhmm.indexOf(':') < 0) return null;
+    var parts = hhmm.split(':');
+    var h = Number(parts[0]), m = Number(parts[1]);
+    if (isNaN(h) || isNaN(m)) return null;
+    return h * 60 + m;
   }
 
-  function formatDuration(mins) {
-    if (mins == null) return '—';
-    const h = Math.floor(mins / 60);
-    const m = mins % 60;
-    return h + 'j ' + m + 'm';
+  function diffMinutes(start, end) {
+    var s = toMinutes(start), e = toMinutes(end);
+    if (s === null || e === null || e < s) return null;
+    return e - s;
   }
 
-  function haversineMeters(lat1, lng1, lat2, lng2) {
-    const R = 6371000;
-    const toRad = function (x) { return x * Math.PI / 180; };
-    const dLat = toRad(lat2 - lat1);
-    const dLng = toRad(lng2 - lng1);
-    const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
-      Math.sin(dLng / 2) * Math.sin(dLng / 2);
-    return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+  function formatDur(mins) {
+    if (mins === null || mins === undefined) return '-';
+    var h = Math.floor(mins / 60), m = mins % 60;
+    return h === 0 ? m + ' mnt' : h + 'j ' + m + ' mnt';
   }
+
+  function netMinutes(rec, endTime) {
+    if (!rec || !rec.checkIn) return null;
+    var gross = diffMinutes(rec.checkIn, rec.checkOut || endTime);
+    if (gross === null) return null;
+    var brk = diffMinutes(rec.breakStart, rec.breakEnd) || 0;
+    return Math.max(0, gross - brk);
+  }
+
+  function makeCode() {
+    var out = '';
+    for (var i = 0; i < 8; i++) out += CODE_CHARS.charAt(Math.floor(Math.random() * CODE_CHARS.length));
+    return out;
+  }
+
+  function escapeHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function coordsText() {
+    return gps ? gps.lat.toFixed(6) + ', ' + gps.lng.toFixed(6) : '';
+  }
+
+  function locationText() {
+    return address || coordsText() || 'Lokasi belum tersedia';
+  }
+
+  function todayRecord() {
+    var key = todayKey();
+    for (var i = 0; i < state.records.length; i++) {
+      if (state.records[i].date === key) return state.records[i];
+    }
+    return null;
+  }
+
+  function stageOf(rec) {
+    if (!rec) return 'in';
+    if (rec.checkOut) return 'done';
+    if (!rec.breakStart && !rec.skipBreak) return 'break_start';
+    if (rec.breakStart && !rec.breakEnd) return 'break_end';
+    return 'out';
+  }
+
+  /* ---------- Toast ---------- */
 
   function showToast(msg, type) {
-    const container = document.getElementById('toastContainer');
-    const el = document.createElement('div');
-    const borderClass = type === 'error' ? 'border-checkout text-checkout' : type === 'warn' ? 'border-warn text-warn' : 'border-ink text-ink';
-    el.className = 'toast-item pointer-events-auto bg-surface border ' + borderClass + ' px-3.5 py-2.5 text-xs font-medium shadow-sm';
+    var c = document.getElementById('toastContainer');
+    var el = document.createElement('div');
+    var cls = type === 'error' ? 'bg-absenred' : type === 'warn' ? 'bg-absenamber' : 'bg-ink';
+    el.className = 'toast-item ' + cls + ' text-white px-3.5 py-2.5 rounded-xl text-xs font-medium text-center shadow-lg';
     el.textContent = msg;
-    container.appendChild(el);
-    setTimeout(function () {
-      el.remove();
-    }, 3200);
+    c.appendChild(el);
+    setTimeout(function () { el.remove(); }, 2800);
   }
 
-  function setupManifest() {
-    try {
-      const iconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" fill="#141413"/><text x="96" y="128" font-family="Georgia,serif" font-style="italic" font-size="110" text-anchor="middle" fill="#F6F5F1">H</text></svg>';
-      const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
-      const manifest = {
-        name: 'Hadir — Aplikasi Absensi',
-        short_name: 'Hadir',
-        start_url: '.',
-        display: 'standalone',
-        background_color: '#F6F5F1',
-        theme_color: '#141413',
-        icons: [{ src: iconUrl, sizes: '192x192', type: 'image/svg+xml' }]
-      };
-      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-      const link = document.createElement('link');
-      link.rel = 'manifest';
-      link.href = URL.createObjectURL(blob);
-      document.head.appendChild(link);
-    } catch (e) {}
+  /* ---------- UI state ---------- */
+
+  function tickClock() {
+    var now = new Date();
+    document.getElementById('liveClockOverlay').textContent = timeKey(now);
+    document.getElementById('liveDateOverlay').textContent = dateIndo(now);
   }
 
-  function generateVerifyCode() {
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    let code = '';
-    for (let i = 0; i < 14; i++) {
-      code += chars.charAt(Math.floor(Math.random() * chars.length));
+  function setChip(id, active, done) {
+    var el = document.getElementById(id);
+    if (done) el.className = 'px-2 py-1 rounded bg-absengreen/15 text-absengreen font-bold';
+    else if (active) el.className = 'px-2 py-1 rounded bg-brandblue text-white font-bold';
+    else el.className = 'px-2 py-1 rounded bg-[#F3F4F6] text-muted';
+  }
+
+  function updateUi() {
+    var rec = todayRecord();
+    var stage = stageOf(rec);
+    var name = state.userName;
+
+    document.getElementById('liveAddressOverlay').textContent = locationText();
+    document.getElementById('liveMemberTag').textContent = name || 'Nama belum diisi';
+    document.getElementById('settingsGpsCoords').textContent = gps ? coordsText() : (gpsError || 'Menunggu sinyal GPS...');
+    document.getElementById('settingsGpsAddress').textContent = address || 'Alamat tampil otomatis saat GPS aktif.';
+    document.getElementById('activeNameInput').value = name;
+
+    setChip('chipIn', stage === 'in', !!(rec && rec.checkIn));
+    setChip('chipBreakStart', stage === 'break_start', !!(rec && rec.breakStart));
+    setChip('chipBreakEnd', stage === 'break_end', !!(rec && rec.breakEnd));
+    setChip('chipOut', stage === 'out', !!(rec && rec.checkOut));
+
+    var badge = document.getElementById('liveBadgeMode');
+    var pill = document.getElementById('stageStepPill');
+    var btn = document.getElementById('primaryAbsenBtn');
+    var lbl = document.getElementById('primaryAbsenLabel');
+    var hint = document.getElementById('statusSubHint');
+    var skipBtn = document.getElementById('skipBreakBtn');
+    var idleTitle = document.getElementById('cameraIdleTitle');
+    var idleSub = document.getElementById('cameraIdleSub');
+
+    var cfg = {
+      in:          { badge: 'Absen Masuk',  bBg: 'bg-absengreen', btn: 'bg-absengreen', label: 'Absen Masuk',       pill: '1/4', idle: 'Buka Kamera', idleSub: 'Ketuk Absen Masuk untuk mengambil foto.' },
+      break_start: { badge: 'Istirahat',    bBg: 'bg-absenamber', btn: 'bg-absenamber', label: 'Mulai Istirahat',   pill: '2/4', idle: 'Istirahat',   idleSub: 'Ketuk Mulai Istirahat. Tidak perlu foto.' },
+      break_end:   { badge: 'Kembali',      bBg: 'bg-brandblue',  btn: 'bg-brandblue',  label: 'Selesai Istirahat', pill: '3/4', idle: 'Kembali Bekerja', idleSub: 'Ketuk Selesai Istirahat. Tidak perlu foto.' },
+      out:         { badge: 'Absen Pulang', bBg: 'bg-absenred',   btn: 'bg-absenred',   label: 'Absen Pulang',      pill: '4/4', idle: 'Buka Kamera', idleSub: 'Ketuk Absen Pulang untuk mengambil foto.' },
+      done:        { badge: 'Selesai',      bBg: 'bg-ink',        btn: 'bg-ink',        label: 'Selesai Hari Ini',  pill: '4/4', idle: 'Absensi Lengkap', idleSub: 'Semua absensi hari ini sudah tercatat.' }
+    }[stage];
+
+    badge.textContent = cfg.badge;
+    badge.className = cfg.bBg + ' text-white text-xs font-bold px-2.5 py-1 flex items-center';
+    pill.textContent = cfg.pill;
+    lbl.textContent = cfg.label;
+    idleTitle.textContent = cfg.idle;
+    idleSub.textContent = cfg.idleSub;
+    btn.className = 'pressable w-full py-3.5 rounded-xl text-white text-base font-bold flex items-center justify-center gap-2 shadow-sm hover:opacity-95 ' + cfg.btn;
+
+    var blocked = stage === 'done';
+    btn.disabled = blocked;
+    btn.classList.toggle('btn-disabled', blocked);
+    skipBtn.classList.toggle('hidden', stage !== 'break_start');
+
+    if (!name) {
+      hint.textContent = 'Isi nama lengkap di Pengaturan dulu.';
+    } else if (stage === 'done') {
+      hint.textContent = 'Kerja bersih: ' + formatDur(netMinutes(rec));
+    } else if (rec && stage === 'out') {
+      var brk = diffMinutes(rec.breakStart, rec.breakEnd);
+      hint.textContent = 'Masuk ' + rec.checkIn + (brk !== null ? ' · Istirahat ' + formatDur(brk) : '');
+    } else if (rec && stage !== 'in') {
+      hint.textContent = 'Masuk ' + rec.checkIn + (rec.breakStart ? ' · Istirahat mulai ' + rec.breakStart : '');
+    } else if (!gps) {
+      hint.textContent = 'Menunggu lokasi GPS...';
+    } else {
+      hint.textContent = 'Lokasi terdeteksi. Siap absen.';
     }
-    return code;
   }
 
-  function getFullDateIndo(dateObj) {
-    const d = dateObj || new Date();
-    const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-    const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-    return days[d.getDay()] + ', ' + d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear();
-  }
+  /* ---------- GPS ---------- */
 
-  function getActiveAddressText() {
-    return resolvedAddress || state.settings.locationAddress || state.settings.locationName;
-  }
-
-  function getStampContext(now) {
-    const rec = getTodayRecord();
-    const timeStr = formatTime(now);
-    const isCheckout = Boolean(rec && !rec.checkOut);
-    const label = isCheckout ? 'Absen Pulang' : 'Absen Masuk';
-    const inStr = isCheckout ? rec.checkIn : timeStr;
-    const outStr = isCheckout ? timeStr : '--:--';
-    const shiftRange = inStr + ' – ' + outStr;
-    let workText = '—';
-    if (isCheckout) {
-      const mins = calcDurationMinutes(rec.checkIn, timeStr);
-      if (mins != null) {
-        workText = Math.floor(mins / 60) + 'j ' + (mins % 60) + 'mnt';
-      }
-    }
-    return {
-      label: label,
-      timeStr: timeStr,
-      fullDate: getFullDateIndo(now),
-      address: getActiveAddressText(),
-      shiftRange: shiftRange,
-      workText: workText,
-      isCheckout: isCheckout,
-      code: lastVerifyCode || (lastVerifyCode = generateVerifyCode())
-    };
-  }
-
-  function updateClock() {
-    const now = new Date();
-    const fullDate = getFullDateIndo(now);
-    document.getElementById('liveDateText').textContent = fullDate;
-    document.getElementById('liveClockText').innerHTML =
-      pad(now.getHours()) + ':' + pad(now.getMinutes()) +
-      '<span class="text-muted text-3xl sm:text-5xl font-normal">:' + pad(now.getSeconds()) + '</span>';
-    const sc = getStampContext(now);
-    document.getElementById('overlayBadgeLabel').textContent = sc.label;
-    document.getElementById('overlayTimeText').textContent = sc.timeStr;
-    document.getElementById('overlayFullDateText').textContent = sc.fullDate;
-    document.getElementById('overlayAddressText').textContent = sc.address;
-    document.getElementById('overlayShiftRange').textContent = sc.shiftRange;
-    document.getElementById('overlayWorkDuration').textContent = sc.workText;
-    document.getElementById('overlayVerifyCode').textContent = sc.code;
+  function setGpsBadge(ok, text) {
+    document.getElementById('gpsLiveDot').className = 'w-2 h-2 rounded-full ' + (ok ? 'bg-absengreen' : 'bg-[#EF4444]');
+    document.getElementById('gpsStatusLabel').textContent = text;
   }
 
   function reverseGeocode(lat, lng) {
-    try {
-      const url = 'https://nominatim.openstreetmap.org/reverse?format=json&lat=' + encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lng) + '&accept-language=id';
-      fetch(url)
-        .then(function (res) { return res.ok ? res.json() : null; })
-        .then(function (data) {
-          if (data && data.display_name) {
-            resolvedAddress = data.display_name;
-            updateClock();
-          }
-        })
-        .catch(function () {});
-    } catch (e) {}
-  }
-
-  function getTodayRecord() {
-    const todayKey = getTodayKey();
-    return state.records.find(function (r) {
-      return r.date === todayKey && r.member === state.activeMember;
-    }) || null;
-  }
-
-  function renderMemberSelectors() {
-    const badge = document.getElementById('headerMemberBadge');
-    badge.textContent = state.activeMember;
-
-    const activeSel = document.getElementById('activeMemberSelect');
-    activeSel.innerHTML = state.members.map(function (m) {
-      return '<option value="' + escapeHtml(m) + '"' + (m === state.activeMember ? ' selected' : '') + '>' + escapeHtml(m) + '</option>';
-    }).join('');
-
-    const filterSel = document.getElementById('filterMember');
-    const prevVal = filterSel.value || 'all';
-    filterSel.innerHTML = '<option value="all">Semua Anggota</option>' + state.members.map(function (m) {
-      return '<option value="' + escapeHtml(m) + '">' + escapeHtml(m) + '</option>';
-    }).join('');
-    if ([...filterSel.options].some(function (o) { return o.value === prevVal; })) {
-      filterSel.value = prevVal;
-    }
-
-    const listEl = document.getElementById('memberListContainer');
-    listEl.innerHTML = state.members.map(function (m) {
-      const canDelete = state.members.length > 1;
-      return '<li class="flex items-center justify-between py-2.5 px-1 text-sm">' +
-        '<span class="font-medium text-ink">' + escapeHtml(m) + (m === state.activeMember ? ' <span class="text-[11px] font-mono text-checkin ml-1">(aktif)</span>' : '') + '</span>' +
-        (canDelete ? '<button type="button" data-remove-member="' + escapeHtml(m) + '" class="text-xs text-muted hover:text-checkout">Hapus</button>' : '<span class="text-[11px] text-muted">Minimal 1</span>') +
-        '</li>';
-    }).join('');
-  }
-
-  function renderGpsUi() {
-    const badge = document.getElementById('gpsStatusBadge');
-    const distEl = document.getElementById('gpsDistanceText');
-    const coordsEl = document.getElementById('gpsCoordsText');
-    const radiusInfo = document.getElementById('gpsRadiusInfo');
-    const fallbackBar = document.getElementById('gpsFallbackBar');
-    const overlayGps = document.getElementById('overlayGpsText');
-
-    radiusInfo.textContent = state.settings.locationName + ' · batas radius ' + state.settings.radiusMeters + ' m · target masuk ' + state.settings.shiftStart;
-
-    if (!currentGps) {
-      badge.className = 'inline-flex items-center gap-1.5 text-xs font-semibold text-muted';
-      badge.innerHTML = '<span class="pulse-dot bg-muted"></span>' + (gpsError ? 'GPS tidak terbaca' : 'Mencari lokasi...');
-      distEl.textContent = '—';
-      coordsEl.textContent = gpsError ? gpsError : 'Koordinat: menunggu izin lokasi browser';
-      fallbackBar.classList.remove('hidden');
-      overlayGps.textContent = 'GPS —';
-      updatePrimaryButtonState();
-      return;
-    }
-
-    fallbackBar.classList.add('hidden');
-    const dist = haversineMeters(currentGps.lat, currentGps.lng, state.settings.officeLat, state.settings.officeLng);
-    const inside = dist <= state.settings.radiusMeters;
-    currentGps.distance = dist;
-    currentGps.inside = inside;
-
-    if (inside) {
-      badge.className = 'inline-flex items-center gap-1.5 text-xs font-semibold text-checkin';
-      badge.innerHTML = '<span class="pulse-dot bg-checkin pulse-live"></span>Dalam Radius';
-    } else {
-      badge.className = 'inline-flex items-center gap-1.5 text-xs font-semibold text-warn';
-      badge.innerHTML = '<span class="pulse-dot bg-warn"></span>Di Luar Radius';
-    }
-    distEl.textContent = dist + ' m' + (currentGps.simulated ? ' (sim)' : '');
-    coordsEl.textContent = currentGps.lat.toFixed(5) + ', ' + currentGps.lng.toFixed(5);
-    overlayGps.textContent = dist + 'm · ' + currentGps.lat.toFixed(4) + ',' + currentGps.lng.toFixed(4);
-    updatePrimaryButtonState();
+    lastGeocodeAt = Date.now();
+    fetch('https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&lat=' +
+      encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lng) + '&accept-language=id')
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (data) {
+        if (data && data.display_name) {
+          address = data.display_name;
+          updateUi();
+        }
+      })
+      .catch(function () {});
   }
 
   function requestGps() {
     if (!navigator.geolocation) {
-      gpsError = 'Browser tidak mendukung Geolocation API.';
-      renderGpsUi();
+      gps = null;
+      gpsError = 'GPS tidak tersedia di perangkat ini.';
+      setGpsBadge(false, 'GPS Nonaktif');
+      updateUi();
       return;
     }
-    gpsError = null;
-    renderGpsUi();
     navigator.geolocation.getCurrentPosition(
       function (pos) {
-        currentGps = {
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-          simulated: false
-        };
-        reverseGeocode(pos.coords.latitude, pos.coords.longitude);
-        renderGpsUi();
+        gps = { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: Math.round(pos.coords.accuracy) };
+        gpsError = '';
+        setGpsBadge(true, 'GPS ±' + gps.acc + 'm');
+        if (Date.now() - lastGeocodeAt > 30000) reverseGeocode(gps.lat, gps.lng);
+        updateUi();
       },
-      function () {
-        gpsError = 'Izin lokasi ditolak atau tidak tersedia.';
-        renderGpsUi();
+      function (err) {
+        gps = null;
+        gpsError = err.code === 1 ? 'Izin lokasi ditolak. Aktifkan di pengaturan browser.' : 'Sinyal GPS tidak tersedia.';
+        setGpsBadge(false, 'GPS Nonaktif');
+        updateUi();
       },
-      { enableHighAccuracy: true, timeout: 7000, maximumAge: 15000 }
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 10000 }
     );
   }
 
+  /* ---------- Camera ---------- */
+
   function stopCamera() {
-    if (cameraStream) {
-      cameraStream.getTracks().forEach(function (t) { t.stop(); });
-      cameraStream = null;
+    if (stream) {
+      stream.getTracks().forEach(function (t) { t.stop(); });
+      stream = null;
     }
-    const video = document.getElementById('cameraVideo');
+    var video = document.getElementById('cameraVideo');
     video.srcObject = null;
     video.classList.add('hidden');
-    document.getElementById('captureSnapBtn').classList.add('hidden');
+    document.getElementById('cameraIdleBg').classList.remove('hidden');
   }
 
   function startCamera() {
-    capturedSelfie = null;
-    document.getElementById('selfiePreview').classList.add('hidden');
-    document.getElementById('previewActionOverlay').classList.add('hidden');
-    lastVerifyCode = generateVerifyCode();
-    document.getElementById('usePlaceholderSnapBtn').classList.add('hidden');
-
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      document.getElementById('selfieStatusText').textContent = 'Kamera langsung tidak tersedia. Gunakan Pilih Foto atau stempel uji coba.';
-      document.getElementById('usePlaceholderSnapBtn').classList.remove('hidden');
-      showToast('Akses kamera tidak tersedia di perangkat ini.', 'warn');
+      showToast('Browser ini tidak mendukung kamera.', 'error');
       return;
     }
-
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false })
-      .then(function (stream) {
-        cameraStream = stream;
-        const video = document.getElementById('cameraVideo');
-        video.srcObject = stream;
+    stopCamera();
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facingMode } }, audio: false })
+      .then(function (s) {
+        stream = s;
+        var video = document.getElementById('cameraVideo');
+        video.srcObject = s;
+        video.classList.toggle('camera-mirror', facingMode === 'user');
         video.classList.remove('hidden');
-        document.getElementById('cameraPlaceholder').classList.add('hidden');
-        document.getElementById('cameraOverlayStamp').classList.remove('hidden');
-        document.getElementById('captureSnapBtn').classList.remove('hidden');
-        document.getElementById('toggleCameraBtn').textContent = 'Tutup Kamera';
-        document.getElementById('selfieStatusText').textContent = 'Kamera aktif. Ketuk Ambil Foto untuk mengunci selfie.';
+        document.getElementById('cameraIdleBg').classList.add('hidden');
       })
       .catch(function () {
-        document.getElementById('selfieStatusText').textContent = 'Izin kamera ditolak. Gunakan Pilih Foto atau stempel uji coba.';
-        document.getElementById('usePlaceholderSnapBtn').classList.remove('hidden');
-        showToast('Tidak dapat membuka kamera.', 'warn');
+        showToast('Izin kamera ditolak. Aktifkan di pengaturan browser.', 'error');
       });
   }
 
-  function roundRectPath(ctx, x, y, w, h, r) {
+  /* ---------- Photo stamp ---------- */
+
+  function roundRect(ctx, x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
     ctx.lineTo(x + w - r, y);
@@ -920,140 +599,95 @@ tailwind.config = {
     ctx.closePath();
   }
 
-  function wrapLines(ctx, text, maxWidth, maxLines) {
-    const words = String(text || '').split(/\s+/);
-    const lines = [];
-    let current = '';
-    for (let i = 0; i < words.length; i++) {
-      const test = current ? current + ' ' + words[i] : words[i];
-      if (ctx.measureText(test).width > maxWidth && current) {
-        lines.push(current);
-        current = words[i];
+  function wrapText(ctx, text, maxWidth, maxLines) {
+    var words = String(text || '').split(/\s+/);
+    var lines = [], cur = '';
+    for (var i = 0; i < words.length; i++) {
+      var test = cur ? cur + ' ' + words[i] : words[i];
+      if (ctx.measureText(test).width > maxWidth && cur) {
+        lines.push(cur);
+        cur = words[i];
         if (lines.length === maxLines - 1) break;
       } else {
-        current = test;
+        cur = test;
       }
     }
-    if (current) {
-      if (lines.length < maxLines) {
-        lines.push(current);
-      }
-    }
+    if (cur && lines.length < maxLines) lines.push(cur);
     return lines;
   }
 
-  function drawMiniMap(ctx, x, y, size) {
+  function renderStampedPhoto(o) {
+    var video = document.getElementById('cameraVideo');
+    if (!stream || video.readyState < 2) return null;
+
+    var canvas = document.getElementById('captureCanvas');
+    var ctx = canvas.getContext('2d');
+    var w = 720, h = 960;
+    canvas.width = w;
+    canvas.height = h;
+
+    var iw = video.videoWidth || w, ih = video.videoHeight || h;
+    var ratio = Math.max(w / iw, h / ih);
+    var nw = iw * ratio, nh = ih * ratio;
     ctx.save();
-    roundRectPath(ctx, x, y, size, size, 6);
-    ctx.clip();
-    ctx.fillStyle = '#1B2D48';
-    ctx.fillRect(x, y, size, size);
-    ctx.strokeStyle = '#334F77';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(x, y + size * 0.24);
-    ctx.lineTo(x + size, y + size * 0.34);
-    ctx.moveTo(x, y + size * 0.68);
-    ctx.lineTo(x + size, y + size * 0.56);
-    ctx.moveTo(x + size * 0.26, y);
-    ctx.lineTo(x + size * 0.2, y + size);
-    ctx.moveTo(x + size * 0.72, y);
-    ctx.lineTo(x + size * 0.82, y + size);
-    ctx.stroke();
-    ctx.strokeStyle = '#D7E3F0';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(x + size * 0.56, y);
-    ctx.quadraticCurveTo(x + size * 0.44, y + size * 0.48, x + size * 0.22, y + size);
-    ctx.stroke();
-    const px = x + size * 0.5;
-    const py = y + size * 0.46;
-    ctx.fillStyle = 'rgba(52, 211, 153, 0.38)';
-    ctx.beginPath();
-    ctx.moveTo(px, py);
-    ctx.arc(px, py, size * 0.28, Math.PI * 0.92, Math.PI * 1.48);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#0B6FF4';
-    ctx.beginPath();
-    ctx.arc(px, py, 10, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#FFFFFF';
-    ctx.lineWidth = 3;
-    ctx.stroke();
-    ctx.fillStyle = '#FFFFFF';
-    ctx.beginPath();
-    ctx.arc(px, py, 3.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    ctx.font = '600 10px Inter, sans-serif';
-    ctx.fillText('GPS MAP', x + 8, y + size - 8);
+    if (facingMode === 'user') { ctx.translate(w, 0); ctx.scale(-1, 1); }
+    ctx.drawImage(video, (w - nw) / 2, (h - nh) / 2, nw, nh);
     ctx.restore();
-    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
-    ctx.lineWidth = 2;
-    roundRectPath(ctx, x, y, size, size, 6);
-    ctx.stroke();
-  }
 
-  function stampCanvas(ctx, w, h) {
-    const now = new Date();
-    const sc = getStampContext(now);
-    const barH = Math.round(h * 0.1);
-    const footerY = h - barH;
-
-    drawMiniMap(ctx, 22, 22, 168);
-
+    // Brand (kanan atas)
     ctx.save();
     ctx.shadowColor = 'rgba(0,0,0,0.45)';
     ctx.shadowBlur = 8;
     ctx.textAlign = 'right';
-    ctx.font = '700 32px Inter, sans-serif';
-    const markWidth = ctx.measureText('mark').width;
+    ctx.font = '800 34px Inter, sans-serif';
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillText('mark', w - 24, 52);
+    ctx.fillText('.', w - 24, 52);
+    var dotW = ctx.measureText('.').width;
     ctx.fillStyle = '#FACC15';
-    ctx.fillText('Hadir', w - 24 - markWidth, 52);
-    ctx.font = '500 18px Inter, sans-serif';
+    ctx.fillText('Hadir', w - 24 - dotW, 52);
+    ctx.font = '500 17px Inter, sans-serif';
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillText('Foto 100% akurat', w - 24, 78);
+    ctx.fillText('Waktu terverifikasi', w - 24, 78);
     ctx.restore();
 
+    // Kode verifikasi (vertikal, kanan)
     ctx.save();
     ctx.translate(w - 18, h * 0.45);
     ctx.rotate(-Math.PI / 2);
     ctx.textAlign = 'center';
-    ctx.font = '600 14px JetBrains Mono, monospace';
-    ctx.fillStyle = 'rgba(255,255,255,0.82)';
-    ctx.shadowColor = 'rgba(0,0,0,0.5)';
-    ctx.shadowBlur = 4;
-    ctx.fillText(sc.code + '  Hadir Verified', 0, 0);
+    ctx.font = '600 16px JetBrains Mono, monospace';
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.fillText('KODE ' + o.code, 0, 0);
     ctx.restore();
 
-    const grad = ctx.createLinearGradient(0, footerY - 260, 0, footerY);
+    var barH = Math.round(h * 0.1);
+    var footerY = h - barH;
+    var padX = 24;
+    var shieldY = footerY - 22;
+
+    // Gradasi bawah
+    var grad = ctx.createLinearGradient(0, footerY - 260, 0, footerY);
     grad.addColorStop(0, 'rgba(0,0,0,0)');
-    grad.addColorStop(1, 'rgba(0,0,0,0.68)');
+    grad.addColorStop(1, 'rgba(0,0,0,0.72)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, footerY - 260, w, 260);
 
-    const padX = 24;
-    const shieldY = footerY - 22;
-    const addrFont = '500 22px Inter, sans-serif';
-    ctx.font = addrFont;
-    const addrLines = wrapLines(ctx, sc.address, w - padX * 2 - 26, 3);
-    const lineH = 29;
-    const addrBlockH = addrLines.length * lineH;
-    const dateY = shieldY - 30 - addrBlockH - 6;
-    const badgeH = 52;
-    const badgeY = dateY - 32 - badgeH;
+    ctx.font = '500 22px Inter, sans-serif';
+    var addrLines = wrapText(ctx, locationText(), w - padX * 2 - 26, 3);
+    var lineH = 29;
+    var dateY = shieldY - 30 - addrLines.length * lineH - 6;
+    var badgeH = 52;
+    var badgeY = dateY - 32 - badgeH;
 
-    ctx.font = '700 25px Inter, sans-serif';
-    const leftW = ctx.measureText(sc.label).width + 28;
-    ctx.font = '700 34px Inter, sans-serif';
-    const rightW = ctx.measureText(sc.timeStr).width + 28;
+    ctx.font = '700 24px Inter, sans-serif';
+    var leftW = ctx.measureText(o.label).width + 28;
+    ctx.font = '800 34px Inter, sans-serif';
+    var rightW = ctx.measureText(o.time).width + 28;
+
     ctx.save();
-    roundRectPath(ctx, padX, badgeY, leftW + rightW, badgeH, 6);
+    roundRect(ctx, padX, badgeY, leftW + rightW, badgeH, 6);
     ctx.clip();
-    ctx.fillStyle = '#0B6FF4';
+    ctx.fillStyle = o.color;
     ctx.fillRect(padX, badgeY, leftW, badgeH);
     ctx.fillStyle = 'rgba(255,255,255,0.96)';
     ctx.fillRect(padX + leftW, badgeY, rightW, badgeH);
@@ -1062,630 +696,502 @@ tailwind.config = {
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#FFFFFF';
     ctx.font = '700 24px Inter, sans-serif';
-    ctx.fillText(sc.label, padX + 14, badgeY + badgeH / 2 + 1);
-    ctx.fillStyle = '#141413';
-    ctx.font = '700 34px Inter, sans-serif';
-    ctx.fillText(sc.timeStr, padX + leftW + 14, badgeY + badgeH / 2 + 1);
+    ctx.fillText(o.label, padX + 14, badgeY + badgeH / 2 + 1);
+    ctx.fillStyle = '#111827';
+    ctx.font = '800 34px Inter, sans-serif';
+    ctx.fillText(o.time, padX + leftW + 14, badgeY + badgeH / 2 + 1);
     ctx.textBaseline = 'alphabetic';
 
-    const accentTop = dateY - 22;
-    const accentBottom = shieldY - 26;
     ctx.fillStyle = '#0B6FF4';
-    ctx.fillRect(padX, accentTop, 6, Math.max(40, accentBottom - accentTop));
+    ctx.fillRect(padX, dateY - 22, 6, Math.max(40, (shieldY - 26) - (dateY - 22)));
 
     ctx.save();
     ctx.shadowColor = 'rgba(0,0,0,0.45)';
     ctx.shadowBlur = 5;
     ctx.fillStyle = '#FFFFFF';
     ctx.font = '600 26px Inter, sans-serif';
-    ctx.fillText(sc.fullDate, padX + 18, dateY);
-
-    ctx.font = addrFont;
-    addrLines.forEach(function (line, idx) {
-      ctx.fillText(line, padX + 18, dateY + 32 + idx * lineH);
+    ctx.fillText(dateIndo(new Date()), padX + 18, dateY);
+    ctx.font = '500 22px Inter, sans-serif';
+    addrLines.forEach(function (line, i) {
+      ctx.fillText(line, padX + 18, dateY + 32 + i * lineH);
     });
-
-    ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
     ctx.font = '500 18px Inter, sans-serif';
-    ctx.fillText('✓ Hadir menjamin keaslian waktu', padX, shieldY);
+    ctx.fillText('✓ ' + state.userName, padX, shieldY);
     ctx.restore();
 
+    // Footer biru
     ctx.fillStyle = '#0B6FF4';
     ctx.fillRect(0, footerY, w, barH);
-
     ctx.fillStyle = 'rgba(255,255,255,0.85)';
     ctx.font = '500 18px Inter, sans-serif';
-    ctx.fillText('Bertugas', padX, footerY + 32);
-    ctx.fillText('Kerja', w * 0.5, footerY + 32);
-
+    ctx.fillText('Jam Masuk – Pulang', padX, footerY + 32);
+    ctx.fillText(o.hasBreak ? 'Kerja Bersih' : 'Kerja', w * 0.5, footerY + 32);
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = '600 32px Inter, sans-serif';
-    ctx.fillText(sc.shiftRange, padX, footerY + 72);
-    ctx.fillText(sc.workText, w * 0.5, footerY + 72);
+    ctx.font = '700 31px Inter, sans-serif';
+    ctx.fillText(o.inStr + ' – ' + (o.outStr || '--:--'), padX, footerY + 72);
+    ctx.fillText(o.net || '-', w * 0.5, footerY + 72);
+
+    return canvas.toDataURL('image/jpeg', 0.8);
   }
 
-  function setSelfieFromDataUrl(dataUrl, labelText) {
-    capturedSelfie = dataUrl;
-    stopCamera();
-    const preview = document.getElementById('selfiePreview');
-    preview.src = dataUrl;
-    preview.classList.remove('hidden');
-    document.getElementById('cameraPlaceholder').classList.add('hidden');
-    document.getElementById('cameraOverlayStamp').classList.add('hidden');
-    document.getElementById('previewActionOverlay').classList.remove('hidden');
-    document.getElementById('usePlaceholderSnapBtn').classList.add('hidden');
-    document.getElementById('toggleCameraBtn').textContent = 'Buka Kamera';
-    document.getElementById('selfieStatusText').textContent = labelText || 'Foto selfie berstempel siap digunakan.';
-    updatePrimaryButtonState();
-  }
+  /* ---------- Message ---------- */
 
-  function drawCoverImage(ctx, img, w, h, mirror) {
-    const iw = img.videoWidth || img.width || w;
-    const ih = img.videoHeight || img.height || h;
-    const ratio = Math.max(w / iw, h / ih);
-    const nw = iw * ratio;
-    const nh = ih * ratio;
-    const ox = (w - nw) / 2;
-    const oy = (h - nh) / 2;
-    ctx.save();
-    if (mirror) {
-      ctx.translate(w, 0);
-      ctx.scale(-1, 1);
+  function buildMessage(stage, rec, time) {
+    var tgl = dateDMY(rec.date);
+    var loc = rec.address || 'Lokasi tidak tersedia';
+    var mapsUrl = (rec.lat != null && rec.lng != null)
+      ? 'https://maps.google.com/?q=' + Number(rec.lat).toFixed(6) + ',' + Number(rec.lng).toFixed(6) : '';
+    var L = [];
+
+    if (stage === 'in') {
+      L.push('*🟢 ABSEN MASUK — HADIR*');
+      L.push('━━━━━━━━━━━━━━━━');
+      L.push('📅 Tanggal : ' + tgl);
+      L.push('👤 Nama    : ' + rec.member);
+      L.push('🕐 Masuk   : ' + time + ' WIB');
+      L.push('📍 Lokasi  : ' + loc);
+      if (mapsUrl) L.push('🗺️ Peta    : ' + mapsUrl);
+      L.push('🔐 Kode    : ' + rec.verifyCode);
+    } else if (stage === 'break_start') {
+      L.push('*☕ MULAI ISTIRAHAT*');
+      L.push('━━━━━━━━━━━━━━━━');
+      L.push('📅 Tanggal : ' + tgl);
+      L.push('👤 Nama    : ' + rec.member);
+      L.push('🕐 Mulai   : ' + time + ' WIB');
+      L.push('📍 Lokasi  : ' + loc);
+    } else if (stage === 'break_end') {
+      L.push('*💼 SELESAI ISTIRAHAT*');
+      L.push('━━━━━━━━━━━━━━━━');
+      L.push('📅 Tanggal   : ' + tgl);
+      L.push('👤 Nama      : ' + rec.member);
+      L.push('🕐 Istirahat : ' + rec.breakStart + ' – ' + time + ' WIB');
+      L.push('⏱️ Durasi    : ' + formatDur(diffMinutes(rec.breakStart, time)));
+      L.push('📍 Lokasi    : ' + loc);
+    } else {
+      var brk = diffMinutes(rec.breakStart, rec.breakEnd);
+      L.push('*🏁 ABSEN PULANG — SELESAI*');
+      L.push('━━━━━━━━━━━━━━━━');
+      L.push('📅 Tanggal      : ' + tgl);
+      L.push('👤 Nama         : ' + rec.member);
+      L.push('🕐 Masuk        : ' + rec.checkIn + ' WIB');
+      if (brk !== null) L.push('☕ Istirahat    : ' + rec.breakStart + ' – ' + rec.breakEnd + ' (' + formatDur(brk) + ')');
+      L.push('🕔 Pulang       : ' + time + ' WIB');
+      L.push('⏱️ Kerja Bersih : ' + formatDur(netMinutes(rec, time)));
+      L.push('📍 Lokasi       : ' + loc);
+      if (mapsUrl) L.push('🗺️ Peta         : ' + mapsUrl);
+      L.push('🔐 Kode         : ' + rec.verifyCode);
     }
-    ctx.drawImage(img, ox, oy, nw, nh);
-    ctx.restore();
+    return L.join('\n');
   }
 
-  function captureFromVideo() {
-    const video = document.getElementById('cameraVideo');
-    const canvas = document.getElementById('captureCanvas');
-    const w = 720;
-    const h = 960;
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext('2d');
-    drawCoverImage(ctx, video, w, h, true);
-    stampCanvas(ctx, w, h);
-    setSelfieFromDataUrl(canvas.toDataURL('image/jpeg', 0.8), 'Selfie berstempel pukul ' + formatTime(new Date()) + '.');
+  /* ---------- Share sheet ---------- */
+
+  function setPhotoPreview(url, name) {
+    share.dataUrl = url || '';
+    share.filename = name;
+    document.getElementById('sharePreviewImg').src = share.dataUrl;
   }
 
-  function generateTestStamp() {
-    lastVerifyCode = generateVerifyCode();
-    const canvas = document.getElementById('captureCanvas');
-    const w = 720;
-    const h = 960;
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext('2d');
-    const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
-    bgGrad.addColorStop(0, '#3C4654');
-    bgGrad.addColorStop(1, '#1F242B');
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(255,255,255,0.08)';
-    ctx.beginPath();
-    ctx.arc(w / 2, h * 0.42, 130, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#F6F5F1';
-    ctx.font = 'italic 112px Georgia, serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(state.activeMember.charAt(0).toUpperCase(), w / 2, h * 0.45);
-    ctx.font = '500 20px JetBrains Mono, monospace';
-    ctx.fillStyle = 'rgba(255,255,255,0.7)';
-    ctx.fillText('CONTOH FOTO ABSENSI', w / 2, h * 0.56);
-    ctx.textAlign = 'left';
-    stampCanvas(ctx, w, h);
-    setSelfieFromDataUrl(canvas.toDataURL('image/jpeg', 0.82), 'Stempel uji coba siap disimpan atau dikirim.');
+  function markPhotoTab(which) {
+    var inBtn = document.getElementById('viewPhotoInBtn');
+    var outBtn = document.getElementById('viewPhotoOutBtn');
+    inBtn.className = 'px-3 py-1 rounded-full text-[11px] font-semibold ' + (which === 'in' ? 'bg-ink text-white' : 'bg-[#F3F4F6] text-muted');
+    outBtn.className = 'px-3 py-1 rounded-full text-[11px] font-semibold ' + (which === 'out' ? 'bg-ink text-white' : 'bg-[#F3F4F6] text-muted');
   }
 
-  function downloadDataUrl(dataUrl, filename) {
-    if (!dataUrl) return;
-    const a = document.createElement('a');
-    a.href = dataUrl;
+  function openShareSheet(stage, rec, time, photoUrl) {
+    var titles = { in: 'Absen Masuk', break_start: 'Mulai Istirahat', break_end: 'Selesai Istirahat', out: 'Absen Pulang' };
+    share.rec = rec;
+    share.hasPhoto = !!photoUrl;
+    share.text = buildMessage(stage, rec, time);
+
+    document.getElementById('shareModalTitle').textContent = titles[stage] || 'Laporan Absensi';
+    document.getElementById('shareModalSub').textContent = rec.member + ' · ' + dateDMY(rec.date) + ' · ' + time + ' WIB';
+    document.getElementById('shareMessageBox').value = share.text;
+
+    var wrap = document.getElementById('sharePhotoWrapper');
+    var tabs = document.getElementById('photoSwitchTabs');
+    var dl = document.getElementById('downloadShareImgBtn');
+    var label = document.getElementById('nativeShareBtnLabel');
+
+    if (share.hasPhoto) {
+      wrap.classList.remove('hidden');
+      dl.classList.remove('hidden');
+      label.textContent = 'Bagikan Foto + Pesan';
+      setPhotoPreview(photoUrl, 'absensi-' + stage + '-' + rec.date + '.jpg');
+      if (rec.selfieIn && rec.selfieOut) {
+        tabs.classList.remove('hidden');
+        markPhotoTab(stage === 'out' ? 'out' : 'in');
+      } else {
+        tabs.classList.add('hidden');
+      }
+    } else {
+      wrap.classList.add('hidden');
+      dl.classList.add('hidden');
+      label.textContent = 'Bagikan Pesan';
+    }
+    document.getElementById('shareModal').classList.remove('hidden');
+  }
+
+  /* ---------- Primary action ---------- */
+
+  function handlePrimaryAction() {
+    if (!state.userName) {
+      switchTab('pengaturan');
+      showToast('Isi nama lengkap dulu.', 'warn');
+      return;
+    }
+    if (!gps) {
+      requestGps();
+      showToast('Menunggu lokasi GPS. Pastikan lokasi aktif.', 'warn');
+      return;
+    }
+
+    var rec = todayRecord();
+    var stage = stageOf(rec);
+    if (stage === 'done') return;
+
+    var now = new Date();
+    var time = timeKey(now);
+
+    if (stage === 'in' || stage === 'out') {
+      var video = document.getElementById('cameraVideo');
+      if (!stream || video.readyState < 2) {
+        startCamera();
+        showToast('Kamera diaktifkan. Ambil foto, lalu tekan tombol lagi.', 'warn');
+        return;
+      }
+
+      if (stage === 'in') {
+        var newRec = {
+          id: 'rec_' + Date.now(),
+          date: todayKey(now),
+          member: state.userName,
+          checkIn: time,
+          breakStart: '',
+          breakEnd: '',
+          checkOut: '',
+          skipBreak: false,
+          verifyCode: makeCode(),
+          address: locationText(),
+          lat: gps.lat,
+          lng: gps.lng,
+          selfieIn: '',
+          selfieOut: ''
+        };
+        var photoIn = renderStampedPhoto({
+          label: 'Absen Masuk', color: '#00B14F', time: time, code: newRec.verifyCode,
+          inStr: time, outStr: '', net: '-', hasBreak: false
+        });
+        if (!photoIn) { showToast('Gagal mengambil foto. Coba lagi.', 'error'); return; }
+        newRec.selfieIn = photoIn;
+        state.records.unshift(newRec);
+        if (!saveState()) { state.records.shift(); return; }
+        updateUi();
+        renderRekap();
+        openShareSheet('in', newRec, time, photoIn);
+        return;
+      }
+
+      // stage === 'out'
+      var hasBrk = !!(rec.breakStart && rec.breakEnd);
+      var photoOut = renderStampedPhoto({
+        label: 'Absen Pulang', color: '#DC2626', time: time, code: rec.verifyCode,
+        inStr: rec.checkIn, outStr: time, net: formatDur(netMinutes(rec, time)), hasBreak: hasBrk
+      });
+      if (!photoOut) { showToast('Gagal mengambil foto. Coba lagi.', 'error'); return; }
+      rec.checkOut = time;
+      rec.selfieOut = photoOut;
+      if (!rec.lat && gps) { rec.lat = gps.lat; rec.lng = gps.lng; }
+      if (!saveState()) { rec.checkOut = ''; rec.selfieOut = ''; return; }
+      updateUi();
+      renderRekap();
+      openShareSheet('out', rec, time, photoOut);
+      return;
+    }
+
+    if (stage === 'break_start') {
+      rec.breakStart = time;
+      saveState();
+      updateUi();
+      renderRekap();
+      openShareSheet('break_start', rec, time, null);
+      return;
+    }
+
+    if (stage === 'break_end') {
+      rec.breakEnd = time;
+      saveState();
+      updateUi();
+      renderRekap();
+      openShareSheet('break_end', rec, time, null);
+    }
+  }
+
+  function skipBreak() {
+    var rec = todayRecord();
+    if (!rec || stageOf(rec) !== 'break_start') return;
+    rec.skipBreak = true;
+    saveState();
+    updateUi();
+    showToast('Lanjut ke Absen Pulang.');
+  }
+
+  /* ---------- Share helpers ---------- */
+
+  function dataUrlToFile(dataUrl, filename) {
+    var parts = dataUrl.split(',');
+    var mime = parts[0].match(/:(.*?);/)[1];
+    var bin = atob(parts[1]);
+    var arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new File([arr], filename, { type: mime });
+  }
+
+  function downloadDataUrl(url, filename) {
+    if (!url) return;
+    var a = document.createElement('a');
+    a.href = url;
     a.download = filename;
     document.body.appendChild(a);
     a.click();
     a.remove();
-    showToast('Foto JPG berhasil diunduh.');
+    showToast('Foto JPG tersimpan.');
   }
 
-  function updatePrimaryButtonState() {
-    const rec = getTodayRecord();
-    const btn = document.getElementById('primaryAttendanceBtn');
-    const hint = document.getElementById('actionHintText');
-    const dot = document.getElementById('todayStatusDot');
-    const label = document.getElementById('todayStatusLabel');
-    const inEl = document.getElementById('todayInTime');
-    const outEl = document.getElementById('todayOutTime');
-
-    inEl.textContent = rec && rec.checkIn ? rec.checkIn : '—';
-    outEl.textContent = rec && rec.checkOut ? rec.checkOut : '—';
-
-    const blockedByRadius = state.settings.strictRadius && currentGps && !currentGps.inside;
-
-    if (!rec) {
-      dot.className = 'pulse-dot bg-muted';
-      label.textContent = 'Belum Absen Masuk';
-      btn.textContent = 'Absen Masuk';
-      btn.className = 'action-btn w-full py-4 px-5 bg-checkin text-white text-sm font-semibold uppercase tracking-[0.1em] hover:opacity-95 disabled:opacity-45 disabled:cursor-not-allowed';
-      btn.disabled = Boolean(blockedByRadius);
-      hint.textContent = blockedByRadius
-        ? 'Di luar radius ' + state.settings.radiusMeters + ' m. Dekati lokasi kantor untuk absen.'
-        : 'Tekan Absen Masuk untuk mencatat kehadiran hari ini.';
-    } else if (!rec.checkOut) {
-      dot.className = 'pulse-dot bg-checkin pulse-live';
-      label.textContent = 'Sedang Bekerja (' + rec.status + ')';
-      btn.textContent = 'Absen Pulang';
-      btn.className = 'action-btn w-full py-4 px-5 bg-checkout text-white text-sm font-semibold uppercase tracking-[0.1em] hover:opacity-95 disabled:opacity-45 disabled:cursor-not-allowed';
-      btn.disabled = Boolean(blockedByRadius);
-      hint.textContent = blockedByRadius
-        ? 'Di luar radius ' + state.settings.radiusMeters + ' m. Dekati lokasi kantor untuk absen pulang.'
-        : 'Sudah absen masuk pukul ' + rec.checkIn + '. Tekan saat selesai bekerja.';
-    } else {
-      dot.className = 'pulse-dot bg-ink';
-      label.textContent = 'Selesai Hari Ini';
-      btn.textContent = 'Absensi Lengkap';
-      btn.className = 'action-btn w-full py-4 px-5 bg-ink text-white text-sm font-semibold uppercase tracking-[0.1em] opacity-50 cursor-not-allowed';
-      btn.disabled = true;
-      const mins = calcDurationMinutes(rec.checkIn, rec.checkOut);
-      hint.textContent = 'Masuk ' + rec.checkIn + ' · Pulang ' + rec.checkOut + ' · Durasi ' + formatDuration(mins) + '.';
-    }
-  }
-
-  function handleAttendanceAction() {
-    const rec = getTodayRecord();
-    if (rec && rec.checkOut) return;
-
-    if (!capturedSelfie) {
-      showToast('Ambil foto selfie (atau pilih foto) dulu.', 'warn');
-      document.getElementById('usePlaceholderSnapBtn').classList.remove('hidden');
-      return;
-    }
-
-    if (!currentGps) {
-      showToast('Lokasi GPS belum terbaca. Aktifkan GPS atau simulasi.', 'warn');
-      return;
-    }
-
-    const now = new Date();
-    const timeStr = formatTime(now);
-    const note = document.getElementById('attendanceNote').value.trim();
-    const dist = haversineMeters(currentGps.lat, currentGps.lng, state.settings.officeLat, state.settings.officeLng);
-    const inside = dist <= state.settings.radiusMeters;
-
-    if (state.settings.strictRadius && !inside) {
-      showToast('Anda berada di luar radius ' + state.settings.radiusMeters + ' m.', 'error');
-      return;
-    }
-
-    if (!rec) {
-      const [sh, sm] = state.settings.shiftStart.split(':').map(Number);
-      const isLate = (now.getHours() * 60 + now.getMinutes()) > (sh * 60 + sm);
-      const status = !inside ? 'Di Luar Radius' : (isLate ? 'Terlambat' : 'Tepat Waktu');
-
-      state.records.unshift({
-        id: 'rec_' + Date.now(),
-        date: getTodayKey(now),
-        member: state.activeMember,
-        checkIn: timeStr,
-        checkOut: '',
-        status: status,
-        distanceIn: dist,
-        distanceOut: null,
-        lat: currentGps.lat,
-        lng: currentGps.lng,
-        locationName: state.settings.locationName,
-        note: note,
-        selfieIn: capturedSelfie,
-        selfieOut: ''
-      });
-      saveState();
-      showToast('Absen masuk berhasil pukul ' + timeStr + ' (' + status + ').');
-    } else {
-      rec.checkOut = timeStr;
-      rec.distanceOut = dist;
-      rec.selfieOut = capturedSelfie;
-      if (note) {
-        rec.note = rec.note ? rec.note + ' | ' + note : note;
-      }
-      saveState();
-      showToast('Absen pulang berhasil pukul ' + timeStr + '.');
-    }
-
-    document.getElementById('attendanceNote').value = '';
-    capturedSelfie = null;
-    document.getElementById('selfiePreview').classList.add('hidden');
-    document.getElementById('previewActionOverlay').classList.add('hidden');
-    document.getElementById('cameraPlaceholder').classList.remove('hidden');
-    document.getElementById('selfieStatusText').textContent = 'Belum ada foto selfie diambil.';
-    updatePrimaryButtonState();
-    renderHistory();
-  }
-
-  function getFilteredRecords() {
-    const monthVal = document.getElementById('filterMonth').value;
-    const memberVal = document.getElementById('filterMember').value;
-    const statusVal = document.getElementById('filterStatus').value;
-
-    return state.records.filter(function (r) {
-      if (monthVal && !r.date.startsWith(monthVal)) return false;
-      if (memberVal && memberVal !== 'all' && r.member !== memberVal) return false;
-      if (statusVal && statusVal !== 'all' && r.status !== statusVal) return false;
-      return true;
-    }).sort(function (a, b) {
-      return (b.date + b.checkIn).localeCompare(a.date + a.checkIn);
-    });
-  }
-
-  function renderHistory() {
-    const rows = getFilteredRecords();
-    const tbody = document.getElementById('historyTableBody');
-    const emptyEl = document.getElementById('historyEmptyState');
-
-    const totalDays = rows.length;
-    const onTimeCount = rows.filter(function (r) { return r.status === 'Tepat Waktu'; }).length;
-    const lateCount = rows.filter(function (r) { return r.status === 'Terlambat'; }).length;
-    const totalMins = rows.reduce(function (acc, r) {
-      const m = calcDurationMinutes(r.checkIn, r.checkOut);
-      return acc + (m || 0);
-    }, 0);
-
-    document.getElementById('statTotalDays').textContent = totalDays;
-    document.getElementById('statOnTime').textContent = onTimeCount;
-    document.getElementById('statLate').textContent = lateCount;
-    document.getElementById('statTotalHours').textContent = Math.floor(totalMins / 60) + 'j';
-
-    if (!rows.length) {
-      tbody.innerHTML = '';
-      emptyEl.classList.remove('hidden');
-      return;
-    }
-
-    emptyEl.classList.add('hidden');
-    tbody.innerHTML = rows.map(function (r) {
-      const dur = formatDuration(calcDurationMinutes(r.checkIn, r.checkOut));
-      const badgeColor = r.status === 'Tepat Waktu'
-        ? 'text-checkin border-checkin/40 bg-checkin/5'
-        : r.status === 'Terlambat'
-        ? 'text-warn border-warn/40 bg-warn/5'
-        : 'text-checkout border-checkout/40 bg-checkout/5';
-
-      const selfieBtn = r.selfieIn
-        ? '<button type="button" data-view-photo="' + escapeHtml(r.id) + '" class="text-xs font-medium underline underline-offset-4 text-ink hover:opacity-70">Lihat</button>'
-        : '<span class="text-xs text-muted">—</span>';
-
-      return '<tr class="hover:bg-black/[0.02] transition-colors">' +
-        '<td class="py-3 pr-3 font-mono text-xs whitespace-nowrap">' + escapeHtml(formatDateIndo(r.date)) + '</td>' +
-        '<td class="py-3 px-3 font-medium whitespace-nowrap">' + escapeHtml(r.member) + '</td>' +
-        '<td class="py-3 px-3 font-mono text-xs tabular">' + escapeHtml(r.checkIn || '—') + '</td>' +
-        '<td class="py-3 px-3 font-mono text-xs tabular">' + escapeHtml(r.checkOut || '—') + '</td>' +
-        '<td class="py-3 px-3 font-mono text-xs tabular whitespace-nowrap">' + escapeHtml(dur) + '</td>' +
-        '<td class="py-3 px-3 whitespace-nowrap"><span class="inline-block border px-2 py-0.5 text-[11px] font-medium ' + badgeColor + '">' + escapeHtml(r.status) + '</span></td>' +
-        '<td class="py-3 px-3 font-mono text-xs tabular">' + (r.distanceIn != null ? escapeHtml(r.distanceIn + ' m') : '—') + '</td>' +
-        '<td class="py-3 px-3">' + selfieBtn + '</td>' +
-        '<td class="py-3 pl-3 text-right"><button type="button" data-delete-rec="' + escapeHtml(r.id) + '" class="text-xs text-muted hover:text-checkout">Hapus</button></td>' +
-        '</tr>';
-    }).join('');
-  }
-
-  function buildTabularData(rows, delimiter) {
-    const headers = ['Tanggal', 'Nama', 'Jam Masuk', 'Jam Pulang', 'Durasi', 'Status', 'Jarak Masuk (m)', 'Lokasi', 'Catatan'];
-    const escapeCell = function (val) {
-      const s = String(val == null ? '' : val);
-      if (delimiter === ',') {
-        return '"' + s.replace(/"/g, '""') + '"';
-      }
-      return s.replace(/\t|\n|\r/g, ' ');
-    };
-    const lines = [headers.map(escapeCell).join(delimiter)];
-    rows.forEach(function (r) {
-      lines.push([
-        r.date,
-        r.member,
-        r.checkIn || '',
-        r.checkOut || '',
-        formatDuration(calcDurationMinutes(r.checkIn, r.checkOut)),
-        r.status,
-        r.distanceIn != null ? r.distanceIn : '',
-        r.locationName || state.settings.locationName,
-        r.note || ''
-      ].map(escapeCell).join(delimiter));
-    });
-    return lines.join('\n');
-  }
-
-  function exportCsv() {
-    const rows = getFilteredRecords();
-    if (!rows.length) {
-      showToast('Tidak ada data untuk diekspor.', 'warn');
-      return;
-    }
-    const csv = '\uFEFF' + buildTabularData(rows, ',');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'rekap-absensi-' + (document.getElementById('filterMonth').value || getCurrentMonthKey()) + '.csv';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-    showToast('File CSV berhasil diunduh.');
-  }
-
-  function copyForSheets() {
-    const rows = getFilteredRecords();
-    if (!rows.length) {
-      showToast('Tidak ada data untuk disalin.', 'warn');
-      return;
-    }
-    const tsv = buildTabularData(rows, '\t');
-    const fallbackCopy = function () {
-      const ta = document.createElement('textarea');
-      ta.value = tsv;
+  function copyText(text, okMsg) {
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
       ta.style.position = 'fixed';
       ta.style.opacity = '0';
       document.body.appendChild(ta);
       ta.focus();
       ta.select();
-      try {
-        document.execCommand('copy');
-        showToast('Disalin! Tempel (Ctrl+V) langsung di Google Sheets.');
-      } catch (e) {
-        showToast('Gagal menyalin ke clipboard.', 'error');
-      }
+      try { document.execCommand('copy'); showToast(okMsg); }
+      catch (e) { showToast('Gagal menyalin.', 'error'); }
       ta.remove();
-    };
+    }
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(tsv).then(function () {
-        showToast('Disalin! Tempel (Ctrl+V) langsung di Google Sheets.');
-      }).catch(fallbackCopy);
+      navigator.clipboard.writeText(text).then(function () { showToast(okMsg); }).catch(fallback);
     } else {
-      fallbackCopy();
+      fallback();
     }
   }
 
-  function loadSampleRecords() {
-    const today = new Date();
-    const makeDate = function (daysAgo) {
-      const d = new Date(today);
-      d.setDate(d.getDate() - daysAgo);
-      return getTodayKey(d);
-    };
-    const samples = [
-      { id: 'smp_1', date: makeDate(3), member: state.members[0], checkIn: '08:21', checkOut: '17:04', status: 'Tepat Waktu', distanceIn: 32, locationName: state.settings.locationName, note: 'Shift pagi', selfieIn: '' },
-      { id: 'smp_2', date: makeDate(2), member: state.members[0], checkIn: '08:47', checkOut: '17:20', status: 'Terlambat', distanceIn: 48, locationName: state.settings.locationName, note: 'Macet di perjalanan', selfieIn: '' },
-      { id: 'smp_3', date: makeDate(1), member: state.members[1] || state.members[0], checkIn: '08:15', checkOut: '16:58', status: 'Tepat Waktu', distanceIn: 24, locationName: state.settings.locationName, note: 'Produksi normal', selfieIn: '' }
-    ];
-    let added = 0;
-    samples.forEach(function (s) {
-      if (!state.records.some(function (r) { return r.id === s.id; })) {
-        state.records.push(s);
-        added++;
-      }
+  /* ---------- Rekap ---------- */
+
+  function filteredRecords() {
+    var month = document.getElementById('filterMonth').value;
+    var member = document.getElementById('filterMember').value;
+    return state.records
+      .filter(function (r) {
+        if (month && r.date.indexOf(month) !== 0) return false;
+        if (member && member !== 'all' && r.member !== member) return false;
+        return true;
+      })
+      .sort(function (a, b) { return b.date.localeCompare(a.date); });
+  }
+
+  function renderRekap() {
+    var sel = document.getElementById('filterMember');
+    var names = [];
+    state.records.forEach(function (r) { if (names.indexOf(r.member) < 0) names.push(r.member); });
+    var prev = sel.value || 'all';
+    sel.innerHTML = '<option value="all">Semua Nama</option>' + names.map(function (n) {
+      return '<option value="' + escapeHtml(n) + '">' + escapeHtml(n) + '</option>';
+    }).join('');
+    sel.value = names.indexOf(prev) >= 0 || prev === 'all' ? prev : 'all';
+
+    var rows = filteredRecords();
+    var totalBrk = 0, totalNet = 0;
+    rows.forEach(function (r) {
+      totalBrk += diffMinutes(r.breakStart, r.breakEnd) || 0;
+      totalNet += netMinutes(r) || 0;
     });
-    if (added > 0) {
-      saveState();
-      renderHistory();
-      updatePrimaryButtonState();
-      showToast(added + ' data contoh ditambahkan.');
-    } else {
-      showToast('Data contoh sudah dimuat.');
+
+    document.getElementById('statTotalDays').textContent = rows.length;
+    document.getElementById('statTotalBreak').textContent = totalBrk + 'm';
+    document.getElementById('statTotalHours').textContent = Math.floor(totalNet / 60) + 'j';
+
+    var list = document.getElementById('rekapListContainer');
+    var empty = document.getElementById('rekapEmptyState');
+    if (!rows.length) {
+      list.innerHTML = '';
+      empty.classList.remove('hidden');
+      return;
     }
+    empty.classList.add('hidden');
+    list.innerHTML = rows.map(function (r) {
+      var brk = formatDur(diffMinutes(r.breakStart, r.breakEnd));
+      var net = formatDur(netMinutes(r));
+      return '<div class="py-3.5 flex items-center justify-between gap-3">' +
+        '<div class="min-w-0">' +
+          '<p class="text-sm font-bold text-ink truncate">' + escapeHtml(r.member) +
+            ' <span class="text-xs font-mono font-normal text-muted ml-1">' + escapeHtml(dateDMY(r.date)) + '</span></p>' +
+          '<p class="text-[11px] font-mono text-muted mt-0.5">Masuk ' + escapeHtml(r.checkIn || '-') +
+            ' · Istirahat ' + escapeHtml(brk) + ' · Pulang ' + escapeHtml(r.checkOut || '-') + '</p>' +
+          '<p class="text-[11px] font-semibold text-brandblue mt-0.5">Kerja bersih: ' + escapeHtml(net) +
+            ' · Kode ' + escapeHtml(r.verifyCode || '-') + '</p>' +
+        '</div>' +
+        '<div class="flex flex-col items-end gap-1.5 shrink-0">' +
+          '<button type="button" data-share-rec="' + escapeHtml(r.id) + '" class="text-xs font-semibold text-brandblue">Detail</button>' +
+          '<button type="button" data-del-rec="' + escapeHtml(r.id) + '" class="text-[11px] text-muted hover:text-absenred">Hapus</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
   }
 
-  function syncSettingsInputs() {
-    document.getElementById('settingLocationName').value = state.settings.locationName;
-    document.getElementById('settingLocationAddress').value = state.settings.locationAddress || '';
-    document.getElementById('settingLat').value = state.settings.officeLat;
-    document.getElementById('settingLng').value = state.settings.officeLng;
-    document.getElementById('settingRadius').value = state.settings.radiusMeters;
-    document.getElementById('settingShiftTime').value = state.settings.shiftStart;
-    document.getElementById('settingStrictRadius').checked = Boolean(state.settings.strictRadius);
+  function buildTable(rows, delim) {
+    var head = ['Tanggal', 'Nama', 'Masuk', 'Istirahat Mulai', 'Istirahat Selesai', 'Durasi Istirahat', 'Pulang', 'Kerja Bersih', 'Kode', 'Lokasi'];
+    function esc(v) {
+      var s = String(v == null ? '' : v);
+      return delim === ',' ? '"' + s.replace(/"/g, '""') + '"' : s.replace(/[\t\n\r]/g, ' ');
+    }
+    var out = [head.map(esc).join(delim)];
+    rows.forEach(function (r) {
+      out.push([
+        r.date, r.member, r.checkIn || '', r.breakStart || '', r.breakEnd || '',
+        formatDur(diffMinutes(r.breakStart, r.breakEnd)), r.checkOut || '',
+        formatDur(netMinutes(r)), r.verifyCode || '', r.address || ''
+      ].map(esc).join(delim));
+    });
+    return out.join('\n');
   }
 
-  function switchTab(tabName) {
-    currentTab = tabName;
-    ['absen', 'rekap', 'pengaturan'].forEach(function (t) {
-      const view = document.getElementById('view-' + t);
-      if (t === tabName) {
-        view.classList.remove('hidden');
-      } else {
-        view.classList.add('hidden');
-      }
+  /* ---------- Navigation ---------- */
+
+  function switchTab(tab) {
+    ['absensi', 'rekap', 'pengaturan'].forEach(function (t) {
+      document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
     });
-    document.querySelectorAll('.tab-btn').forEach(function (btn) {
-      btn.classList.toggle('active', btn.dataset.tab === tabName);
+    document.querySelectorAll('.bottom-nav-btn').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.tab === tab);
     });
-    if (tabName === 'rekap') renderHistory();
-    if (tabName === 'pengaturan') syncSettingsInputs();
+    if (tab === 'rekap') renderRekap();
+    if (tab === 'pengaturan') updateUi();
   }
+
+  /* ---------- Events ---------- */
 
   function bindEvents() {
-    document.querySelectorAll('.tab-btn').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        switchTab(btn.dataset.tab);
-      });
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferredPrompt = e;
     });
 
-    document.getElementById('activeMemberSelect').addEventListener('change', function (e) {
-      state.activeMember = e.target.value;
-      saveState();
-      renderMemberSelectors();
-      updatePrimaryButtonState();
+    document.querySelectorAll('.bottom-nav-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () { switchTab(btn.dataset.tab); });
     });
+    document.getElementById('openTimesheetBtn').addEventListener('click', function () { switchTab('rekap'); });
+    document.getElementById('menuShortcutBtn').addEventListener('click', function () { switchTab('pengaturan'); });
+    document.getElementById('gpsBadgeBtn').addEventListener('click', requestGps);
+    document.getElementById('refreshGpsBtn').addEventListener('click', function () {
+      requestGps();
+      showToast('Memperbarui lokasi GPS...');
+    });
+    document.getElementById('activateCameraBtn').addEventListener('click', startCamera);
+    document.getElementById('switchCameraBtn').addEventListener('click', function () {
+      facingMode = facingMode === 'user' ? 'environment' : 'user';
+      startCamera();
+    });
+    document.getElementById('skipBreakBtn').addEventListener('click', skipBreak);
+    document.getElementById('primaryAbsenBtn').addEventListener('click', handlePrimaryAction);
 
-    document.getElementById('toggleCameraBtn').addEventListener('click', function () {
-      if (cameraStream) {
-        stopCamera();
-        document.getElementById('toggleCameraBtn').textContent = 'Buka Kamera';
-        if (!capturedSelfie) {
-          document.getElementById('cameraPlaceholder').classList.remove('hidden');
-          document.getElementById('cameraOverlayStamp').classList.add('hidden');
-        }
-      } else {
-        startCamera();
+    document.getElementById('closeShareModalBtn').addEventListener('click', function () {
+      document.getElementById('shareModal').classList.add('hidden');
+    });
+    document.getElementById('viewPhotoInBtn').addEventListener('click', function () {
+      if (share.rec && share.rec.selfieIn) {
+        setPhotoPreview(share.rec.selfieIn, 'absensi-masuk-' + share.rec.date + '.jpg');
+        markPhotoTab('in');
       }
     });
-
-    document.getElementById('captureSnapBtn').addEventListener('click', captureFromVideo);
-    document.getElementById('retakeSnapBtn').addEventListener('click', startCamera);
-    document.getElementById('downloadSnapBtn').addEventListener('click', function () {
-      downloadDataUrl(capturedSelfie, 'absensi-' + state.activeMember.toLowerCase().replace(/\s+/g, '-') + '-' + getTodayKey() + '.jpg');
+    document.getElementById('viewPhotoOutBtn').addEventListener('click', function () {
+      if (share.rec && share.rec.selfieOut) {
+        setPhotoPreview(share.rec.selfieOut, 'absensi-pulang-' + share.rec.date + '.jpg');
+        markPhotoTab('out');
+      }
     });
-    document.getElementById('usePlaceholderSnapBtn').addEventListener('click', generateTestStamp);
-
-    document.getElementById('selfieFileInput').addEventListener('change', function (e) {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function (ev) {
-        const img = new Image();
-        img.onload = function () {
-          const canvas = document.getElementById('captureCanvas');
-          const w = 720;
-          const h = 960;
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext('2d');
-          lastVerifyCode = generateVerifyCode();
-          drawCoverImage(ctx, img, w, h, false);
-          stampCanvas(ctx, w, h);
-          setSelfieFromDataUrl(canvas.toDataURL('image/jpeg', 0.8), 'Foto dipilih dan distempel waktu.');
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
-      e.target.value = '';
+    document.getElementById('copyCaptionBtn').addEventListener('click', function () {
+      copyText(share.text, 'Pesan disalin.');
     });
-
-    document.getElementById('refreshGpsBtn').addEventListener('click', requestGps);
-    document.getElementById('simulateInsideBtn').addEventListener('click', function () {
-      currentGps = {
-        lat: state.settings.officeLat + 0.00018,
-        lng: state.settings.officeLng - 0.00012,
-        simulated: true
-      };
-      renderGpsUi();
-      showToast('Simulasi lokasi di dalam radius diaktifkan.');
+    document.getElementById('downloadShareImgBtn').addEventListener('click', function () {
+      downloadDataUrl(share.dataUrl, share.filename);
     });
-
-    document.getElementById('primaryAttendanceBtn').addEventListener('click', handleAttendanceAction);
-
-    document.getElementById('filterMonth').addEventListener('change', renderHistory);
-    document.getElementById('filterMember').addEventListener('change', renderHistory);
-    document.getElementById('filterStatus').addEventListener('change', renderHistory);
-    document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
-    document.getElementById('copySheetsBtn').addEventListener('click', copyForSheets);
-    document.getElementById('loadSampleBtn').addEventListener('click', loadSampleRecords);
-
-    document.getElementById('historyTableBody').addEventListener('click', function (e) {
-      const viewBtn = e.target.closest('[data-view-photo]');
-      if (viewBtn) {
-        const rec = state.records.find(function (r) { return r.id === viewBtn.dataset.viewPhoto; });
-        if (rec && rec.selfieIn) {
-          modalPhotoUrl = rec.selfieIn;
-          modalPhotoName = 'absensi-' + rec.member.toLowerCase().replace(/\s+/g, '-') + '-' + rec.date + '.jpg';
-          document.getElementById('photoModalTitle').textContent = 'Foto Absensi — ' + rec.member;
-          document.getElementById('photoModalImg').src = rec.selfieIn;
-          document.getElementById('photoModalMeta').textContent = formatDateIndo(rec.date) + ' · Masuk ' + rec.checkIn + (rec.distanceIn != null ? ' · Jarak ' + rec.distanceIn + ' m' : '');
-          document.getElementById('photoModal').classList.remove('hidden');
+    document.getElementById('whatsappShareBtn').addEventListener('click', function () {
+      window.open('https://wa.me/?text=' + encodeURIComponent(share.text), '_blank', 'noopener,noreferrer');
+    });
+    document.getElementById('nativeShareBtn').addEventListener('click', function () {
+      try {
+        if (share.hasPhoto && share.dataUrl && navigator.canShare) {
+          var file = dataUrlToFile(share.dataUrl, share.filename);
+          if (navigator.canShare({ files: [file] })) {
+            navigator.share({ files: [file], text: share.text, title: 'Laporan Absensi' }).catch(function () {});
+            return;
+          }
         }
+        if (navigator.share) {
+          navigator.share({ text: share.text, title: 'Laporan Absensi' }).catch(function () {});
+          return;
+        }
+      } catch (e) {}
+      copyText(share.text, 'Pesan disalin.');
+      if (share.hasPhoto) downloadDataUrl(share.dataUrl, share.filename);
+    });
+
+    document.getElementById('filterMonth').addEventListener('change', renderRekap);
+    document.getElementById('filterMember').addEventListener('change', renderRekap);
+
+    document.getElementById('exportCsvBtn').addEventListener('click', function () {
+      var rows = filteredRecords();
+      if (!rows.length) { showToast('Tidak ada data untuk diunduh.', 'warn'); return; }
+      var blob = new Blob(['\uFEFF' + buildTable(rows, ',')], { type: 'text/csv;charset=utf-8;' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'laporan-absensi-' + (document.getElementById('filterMonth').value || monthKey()) + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      showToast('File CSV diunduh.');
+    });
+    document.getElementById('copySheetsBtn').addEventListener('click', function () {
+      var rows = filteredRecords();
+      if (!rows.length) { showToast('Tidak ada data untuk disalin.', 'warn'); return; }
+      copyText(buildTable(rows, '\t'), 'Data disalin. Tempel di Google Sheets.');
+    });
+
+    document.getElementById('rekapListContainer').addEventListener('click', function (e) {
+      var detailBtn = e.target.closest('[data-share-rec]');
+      if (detailBtn) {
+        var rec = state.records.find(function (r) { return r.id === detailBtn.dataset.shareRec; });
+        if (!rec) return;
+        var st = rec.checkOut ? 'out' : rec.breakEnd ? 'break_end' : rec.breakStart ? 'break_start' : 'in';
+        var photo = st === 'out' ? rec.selfieOut : st === 'in' ? rec.selfieIn : null;
+        var tm = rec.checkOut || rec.breakEnd || rec.breakStart || rec.checkIn;
+        openShareSheet(st, rec, tm, photo);
         return;
       }
-      const delBtn = e.target.closest('[data-delete-rec]');
+      var delBtn = e.target.closest('[data-del-rec]');
       if (delBtn) {
-        const id = delBtn.dataset.deleteRec;
-        state.records = state.records.filter(function (r) { return r.id !== id; });
+        state.records = state.records.filter(function (r) { return r.id !== delBtn.dataset.delRec; });
         saveState();
-        renderHistory();
-        updatePrimaryButtonState();
-        showToast('Catatan absensi dihapus.');
+        renderRekap();
+        updateUi();
+        showToast('Catatan dihapus.');
       }
     });
 
-    document.getElementById('downloadModalPhotoBtn').addEventListener('click', function () {
-      downloadDataUrl(modalPhotoUrl, modalPhotoName);
-    });
-    document.getElementById('closePhotoModalBtn').addEventListener('click', function () {
-      document.getElementById('photoModal').classList.add('hidden');
-    });
-    document.getElementById('photoModal').addEventListener('click', function (e) {
-      if (e.target.id === 'photoModal') e.target.classList.add('hidden');
-    });
-
-    document.getElementById('saveSettingsBtn').addEventListener('click', function () {
-      const name = document.getElementById('settingLocationName').value.trim() || 'Kantor Utama';
-      const addr = document.getElementById('settingLocationAddress').value.trim() || name;
-      const lat = parseFloat(document.getElementById('settingLat').value);
-      const lng = parseFloat(document.getElementById('settingLng').value);
-      const radius = parseInt(document.getElementById('settingRadius').value, 10);
-      const shiftStart = document.getElementById('settingShiftTime').value || '08:30';
-      const strict = document.getElementById('settingStrictRadius').checked;
-
-      if (Number.isNaN(lat) || Number.isNaN(lng) || Number.isNaN(radius) || radius < 10) {
-        showToast('Periksa kembali koordinat dan minimal radius 10 meter.', 'error');
-        return;
-      }
-
-      resolvedAddress = '';
-      state.settings = {
-        locationName: name,
-        locationAddress: addr,
-        officeLat: lat,
-        officeLng: lng,
-        radiusMeters: radius,
-        shiftStart: shiftStart,
-        strictRadius: strict
-      };
+    document.getElementById('saveActiveNameBtn').addEventListener('click', function () {
+      var val = document.getElementById('activeNameInput').value.trim();
+      if (!val) { showToast('Nama tidak boleh kosong.', 'warn'); return; }
+      state.userName = val;
       saveState();
-      renderGpsUi();
-      showToast('Pengaturan lokasi dan jam kerja tersimpan.');
-    });
-
-    document.getElementById('useCurrentAsOfficeBtn').addEventListener('click', function () {
-      if (!navigator.geolocation) {
-        showToast('Browser tidak mendukung GPS.', 'error');
-        return;
-      }
-      navigator.geolocation.getCurrentPosition(
-        function (pos) {
-          document.getElementById('settingLat').value = pos.coords.latitude.toFixed(6);
-          document.getElementById('settingLng').value = pos.coords.longitude.toFixed(6);
-          showToast('Koordinat GPS Anda diisi. Jangan lupa klik Simpan Pengaturan.');
-        },
-        function () {
-          showToast('Gagal mengambil GPS saat ini.', 'warn');
-        },
-        { enableHighAccuracy: true, timeout: 7000 }
-      );
-    });
-
-    document.getElementById('addMemberBtn').addEventListener('click', function () {
-      const input = document.getElementById('newMemberInput');
-      const name = input.value.trim();
-      if (!name) return;
-      if (state.members.includes(name)) {
-        showToast('Nama anggota sudah ada.', 'warn');
-        return;
-      }
-      state.members.push(name);
-      input.value = '';
-      saveState();
-      renderMemberSelectors();
-      showToast('Anggota "' + name + '" ditambahkan.');
-    });
-
-    document.getElementById('memberListContainer').addEventListener('click', function (e) {
-      const btn = e.target.closest('[data-remove-member]');
-      if (!btn || state.members.length <= 1) return;
-      const target = btn.dataset.removeMember;
-      state.members = state.members.filter(function (m) { return m !== target; });
-      if (state.activeMember === target) state.activeMember = state.members[0];
-      saveState();
-      renderMemberSelectors();
-      updatePrimaryButtonState();
-      showToast('Anggota "' + target + '" dihapus.');
+      updateUi();
+      showToast('Nama tersimpan.');
     });
 
     document.getElementById('openResetModalBtn').addEventListener('click', function () {
@@ -1698,34 +1204,40 @@ tailwind.config = {
       state.records = [];
       saveState();
       document.getElementById('resetModal').classList.add('hidden');
-      renderHistory();
-      updatePrimaryButtonState();
-      showToast('Semua riwayat absensi telah dihapus.');
+      renderRekap();
+      updateUi();
+      showToast('Semua riwayat dihapus.');
     });
 
-    document.getElementById('openInstallModalBtn').addEventListener('click', function () {
+    document.getElementById('installAppBtn').addEventListener('click', function () {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt = null;
+        return;
+      }
       document.getElementById('installModal').classList.remove('hidden');
     });
     document.getElementById('closeInstallModalBtn').addEventListener('click', function () {
       document.getElementById('installModal').classList.add('hidden');
     });
-    document.getElementById('installModal').addEventListener('click', function (e) {
-      if (e.target.id === 'installModal') e.target.classList.add('hidden');
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') { updateUi(); }
     });
   }
 
+  /* ---------- Init ---------- */
+
   function init() {
-    setupManifest();
-    document.getElementById('filterMonth').value = getCurrentMonthKey();
-    renderMemberSelectors();
-    syncSettingsInputs();
-    updateClock();
-    if (clockTimer) clearInterval(clockTimer);
-    clockTimer = setInterval(updateClock, 1000);
+    document.getElementById('filterMonth').value = monthKey();
     bindEvents();
+    tickClock();
+    updateUi();
+    renderRekap();
+    setInterval(tickClock, 1000);
+    setInterval(updateUi, 60000);
     requestGps();
-    renderHistory();
-    updatePrimaryButtonState();
+    if (!state.userName) switchTab('pengaturan');
   }
 
   window.addEventListener('load', init);

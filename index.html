@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script>
   window.tailwind = window.tailwind || {};
@@ -54,10 +54,12 @@
   .bottom-nav-btn.active { color: #141413; font-weight: 700; }
   .bottom-nav-btn.active::after { content: ''; position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%); width: 5px; height: 5px; border-radius: 9999px; background: #141413; }
   .field-input { width: 100%; border: 1px solid #D1D5DB; background: #FFFFFF; padding: 0.65rem 0.8rem; font-size: 0.9rem; color: #141413; border-radius: 10px; outline: none; transition: border-color 0.15s ease; }
-  .field-input:focus { border-color: #0B6FF4; }
-  .locked-box { background: #F9FAFB; border: 1px solid #E5E7EB; color: #1F2937; cursor: default; }
+  .field-input:focus { border-color: #141413; }
+  .locked-box { background: #F9FAFB; border: 1px solid #E5E7EB; color: #1F2937; }
   .pressable { transition: transform 0.1s ease, opacity 0.15s ease; }
   .pressable:active { transform: scale(0.975); }
+  .btn-disabled { opacity: 0.45; cursor: not-allowed; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 9999px; }
   @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
   .toast-item { animation: toastIn 0.2s ease forwards; }
   @keyframes sheetUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
@@ -71,23 +73,18 @@
 
   <header class="h-14 px-4 flex items-center justify-between bg-white border-b border-line shrink-0 z-20">
     <button id="menuShortcutBtn" type="button" class="p-1.5 text-ink hover:opacity-70 pressable" aria-label="Pengaturan">
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h12M4 17h8"/>
-      </svg>
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h12M4 17h8"/></svg>
     </button>
-
-    <button id="verifyBadgeBtn" type="button" class="relative inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-line bg-white text-xs font-semibold text-ink pressable">
+    <button id="gpsBadgeBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-line bg-white text-xs font-semibold text-ink pressable">
       <span id="gpsStatusLabel">Mencari GPS</span>
       <span id="gpsLiveDot" class="w-2 h-2 rounded-full bg-[#EF4444]"></span>
     </button>
-
     <button id="switchCameraBtn" type="button" class="p-1.5 text-ink hover:opacity-70 pressable" aria-label="Ganti kamera">
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-      </svg>
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
     </button>
   </header>
 
+  <!-- Tab Absensi -->
   <main id="view-absensi" class="flex-1 flex flex-col justify-between bg-white">
     <div class="relative w-full aspect-[3/4] bg-[#1F2937] overflow-hidden shrink-0">
       <video id="cameraVideo" class="w-full h-full object-cover camera-mirror hidden" autoplay playsinline muted></video>
@@ -100,10 +97,7 @@
 
       <div id="cameraIdleBg" class="w-full h-full flex flex-col items-center justify-center text-center px-8 text-white bg-gradient-to-b from-[#334155] to-[#1E293B]">
         <button id="activateCameraBtn" type="button" class="mb-3 w-14 h-14 rounded-full bg-white/15 border border-white/30 flex items-center justify-center hover:bg-white/25 pressable" aria-label="Buka kamera">
-          <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
-          </svg>
+          <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
         </button>
         <p id="cameraIdleTitle" class="text-sm font-semibold">Buka Kamera</p>
         <p id="cameraIdleSub" class="text-[11px] text-white/70 mt-1 max-w-[220px]">Ketuk untuk mengambil foto absensi.</p>
@@ -116,19 +110,14 @@
 
       <div class="absolute right-3 bottom-16 flex flex-col items-center gap-3 z-10">
         <span id="stageStepPill" class="px-2 py-0.5 rounded-full bg-black/55 border border-white/50 text-white text-[10px] font-semibold tabular">1/2</span>
-        <button id="toggleFaceTrackBtn" type="button" class="w-10 h-10 rounded-full bg-[#00B14F]/85 border border-white/40 text-white flex items-center justify-center hover:opacity-90 pressable" aria-label="Scan wajah" title="Scan wajah">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V6a2 2 0 012-2h2M4 16v2a2 2 0 002 2h2m8-16h2a2 2 0 012 2v2m-4 12h2a2 2 0 002-2v-2M9 10h.01M15 10h.01M9.5 15a3.5 3.5 0 005 0"/>
-          </svg>
+        <button id="toggleFaceTrackBtn" type="button" class="w-10 h-10 rounded-full bg-black/40 border border-white/30 text-white flex items-center justify-center hover:bg-black/60 pressable" aria-label="Scan wajah" title="Scan wajah">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V6a2 2 0 012-2h2M4 16v2a2 2 0 002 2h2m8-16h2a2 2 0 012 2v2m-4 12h2a2 2 0 002-2v-2M9 10h.01M15 10h.01M9.5 15a3.5 3.5 0 005 0"/></svg>
         </button>
         <button id="effectBtn" type="button" class="w-10 h-10 rounded-full bg-black/40 border border-white/30 text-white flex items-center justify-center hover:bg-black/60 pressable" aria-label="Ganti efek" title="Ganti efek">
           <span class="text-base">✨</span>
         </button>
         <button id="refreshGpsBtn" type="button" class="w-10 h-10 rounded-full bg-black/40 border border-white/30 text-white flex items-center justify-center hover:bg-black/60 pressable" aria-label="Perbarui GPS">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
-          </svg>
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
         </button>
       </div>
 
@@ -158,8 +147,10 @@
         <button id="openTimesheetBtn" type="button" class="text-[11px] font-semibold text-brandblue whitespace-nowrap hover:underline">Riwayat &rsaquo;</button>
       </div>
 
+      <div id="absentNotice" class="hidden rounded-xl border border-line p-3 text-xs text-ink"></div>
+
       <div class="w-full flex flex-col items-center gap-2">
-        <button id="primaryAbsenBtn" type="button" class="pressable w-full py-3.5 rounded-xl bg-absengreen text-white text-base font-bold flex items-center justify-center gap-2 shadow-sm hover:opacity-95 disabled:opacity-45 disabled:cursor-not-allowed">
+        <button id="primaryAbsenBtn" type="button" class="pressable w-full py-3.5 rounded-xl bg-absengreen text-white text-base font-bold flex items-center justify-center gap-2 shadow-sm hover:opacity-95">
           <span id="primaryAbsenLabel">Absen Masuk</span>
         </button>
         <div class="flex items-center justify-center gap-3">
@@ -170,6 +161,38 @@
     </div>
   </main>
 
+  <!-- Tab Tidak Hadir -->
+  <section id="view-tidakhadir" class="hidden flex-1 bg-white px-4 py-5 space-y-6 overflow-y-auto">
+    <div class="border-b border-line pb-3">
+      <h1 class="text-xl font-bold text-ink leading-tight">Tidak Hadir</h1>
+      <p class="text-xs text-muted mt-0.5">Catat izin, sakit, cuti, atau alpa. Surat dibuat otomatis.</p>
+    </div>
+
+    <div id="absentFormWrap" class="space-y-4">
+      <div class="space-y-2">
+        <p class="text-xs font-bold uppercase tracking-wider text-muted">Jenis</p>
+        <div id="statusOptions" class="grid grid-cols-2 gap-2"></div>
+      </div>
+
+      <div class="space-y-2">
+        <label for="reasonInput" class="block text-xs font-bold uppercase tracking-wider text-muted">Alasan <span class="normal-case font-normal">(opsional)</span></label>
+        <textarea id="reasonInput" rows="3" maxlength="140" class="field-input resize-none"></textarea>
+      </div>
+
+      <button id="saveStatusBtn" type="button" class="pressable w-full py-3 rounded-xl bg-ink text-white text-sm font-bold">Buat Surat</button>
+      <p id="absentFormNote" class="text-[11px] text-muted text-center hidden"></p>
+    </div>
+
+    <div class="space-y-2 border-t border-line pt-5">
+      <p class="text-xs font-bold uppercase tracking-wider text-muted">Riwayat</p>
+      <div id="absentListContainer" class="divide-y divide-line"></div>
+      <div id="absentListEmpty" class="py-8 text-center">
+        <p class="text-sm font-semibold text-ink">Belum ada catatan tidak hadir</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tab Laporan -->
   <section id="view-rekap" class="hidden flex-1 bg-white px-4 py-5 space-y-5 overflow-y-auto">
     <div class="flex items-start justify-between gap-3 border-b border-line pb-4">
       <div>
@@ -184,17 +207,24 @@
 
     <div class="grid grid-cols-3 gap-2 text-center border-b border-line pb-4">
       <div>
-        <p class="text-[10px] text-muted uppercase tracking-wide">Hari</p>
-        <p id="statTotalDays" class="text-xl font-bold tabular text-ink">0</p>
+        <p class="text-[10px] text-muted uppercase tracking-wide">Hadir</p>
+        <p id="statHadir" class="text-xl font-bold tabular text-ink">0</p>
       </div>
       <div>
         <p class="text-[10px] text-muted uppercase tracking-wide">Istirahat</p>
-        <p id="statTotalBreak" class="text-xl font-bold tabular text-absenamber">0m</p>
+        <p id="statTotalBreak" class="text-xl font-bold tabular text-ink">0m</p>
       </div>
       <div>
         <p class="text-[10px] text-muted uppercase tracking-wide">Kerja Bersih</p>
-        <p id="statTotalHours" class="text-xl font-bold tabular text-brandblue">0j</p>
+        <p id="statTotalHours" class="text-xl font-bold tabular text-ink">0j</p>
       </div>
+    </div>
+
+    <div class="grid grid-cols-4 gap-2 text-center border-b border-line pb-4">
+      <div><p class="text-[10px] text-muted">Izin</p><p id="statIzin" class="text-base font-bold tabular text-ink">0</p></div>
+      <div><p class="text-[10px] text-muted">Sakit</p><p id="statSakit" class="text-base font-bold tabular text-ink">0</p></div>
+      <div><p class="text-[10px] text-muted">Cuti</p><p id="statCuti" class="text-base font-bold tabular text-ink">0</p></div>
+      <div><p class="text-[10px] text-muted">Alpa</p><p id="statAlpa" class="text-base font-bold tabular text-ink">0</p></div>
     </div>
 
     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -209,6 +239,7 @@
     </div>
   </section>
 
+  <!-- Tab Pengaturan -->
   <section id="view-pengaturan" class="hidden flex-1 bg-white px-4 py-5 space-y-6 overflow-y-auto">
     <div class="border-b border-line pb-3 flex items-center justify-between">
       <h1 class="text-xl font-bold text-ink leading-tight">Pengaturan</h1>
@@ -218,10 +249,10 @@
     <div class="space-y-2.5">
       <label for="activeNameInput" class="block text-xs font-bold uppercase tracking-wider text-muted">Nama Lengkap</label>
       <div class="flex gap-2">
-        <input id="activeNameInput" type="text" maxlength="60" autocomplete="name" class="field-input" placeholder="Contoh: Budi Santoso">
-        <button id="saveActiveNameBtn" type="button" class="bg-brandblue text-white px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap pressable">Simpan</button>
+        <input id="activeNameInput" type="text" maxlength="60" autocomplete="name" class="field-input">
+        <button id="saveActiveNameBtn" type="button" class="bg-ink text-white px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap pressable">Simpan</button>
       </div>
-      <p class="text-[11px] text-muted">Nama ini tercantum di foto dan pesan absensi.</p>
+      <p class="text-[11px] text-muted">Nama ini tercantum di foto, surat, dan pesan.</p>
     </div>
 
     <div class="space-y-2 border-t border-line pt-5">
@@ -245,18 +276,50 @@
     </div>
 
     <div class="border-t border-line pt-4">
-      <button id="openResetModalBtn" type="button" class="text-xs font-semibold text-absenred hover:underline">Hapus semua riwayat absensi</button>
+      <button id="openResetModalBtn" type="button" class="text-xs font-semibold text-absenred hover:underline">Hapus semua riwayat</button>
     </div>
   </section>
 
-  <nav class="h-14 border-t border-line bg-white flex items-center justify-around px-2 shrink-0 z-20" aria-label="Navigasi bawah">
-    <button type="button" class="bottom-nav-btn text-sm text-muted px-4 py-1" data-tab="rekap">Laporan</button>
-    <button type="button" class="bottom-nav-btn active text-sm text-muted px-4 py-1" data-tab="absensi">Absensi</button>
-    <button type="button" class="bottom-nav-btn text-sm text-muted px-4 py-1" data-tab="pengaturan">Pengaturan</button>
+  <nav class="h-14 border-t border-line bg-white flex items-center justify-around px-1 shrink-0 z-20" aria-label="Navigasi bawah">
+    <button type="button" class="bottom-nav-btn text-[13px] text-muted px-2 py-1" data-tab="rekap">Laporan</button>
+    <button type="button" class="bottom-nav-btn active text-[13px] text-muted px-2 py-1" data-tab="absensi">Absensi</button>
+    <button type="button" class="bottom-nav-btn text-[13px] text-muted px-2 py-1" data-tab="tidakhadir">Tidak Hadir</button>
+    <button type="button" class="bottom-nav-btn text-[13px] text-muted px-2 py-1" data-tab="pengaturan">Pengaturan</button>
   </nav>
 
 </div>
 
+<!-- Modal: surat -->
+<div id="letterModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <div class="sheet-anim bg-white w-full max-w-[440px] max-h-[94dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl">
+    <div class="sticky top-0 bg-white px-4 py-3 border-b border-line flex items-center justify-between z-10">
+      <div>
+        <h3 id="letterTitle" class="text-sm font-bold text-ink">Surat</h3>
+        <p id="letterSub" class="text-[11px] text-muted"></p>
+      </div>
+      <button id="closeLetterModalBtn" type="button" class="text-xs font-semibold text-muted hover:text-ink">Tutup</button>
+    </div>
+    <div class="p-4 space-y-4">
+      <div class="rounded-xl overflow-hidden border border-line bg-[#F6F1E7]">
+        <img id="letterImg" class="w-full h-auto block" alt="Surat">
+      </div>
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-ink">Pesan WhatsApp</span>
+          <button id="copyLetterTextBtn" type="button" class="text-xs font-semibold text-brandblue hover:underline">Salin</button>
+        </div>
+        <textarea id="letterMessageBox" rows="6" readonly class="locked-box w-full rounded-xl p-3 font-mono text-xs leading-relaxed resize-none focus:outline-none"></textarea>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="letterShareBtn" type="button" class="pressable col-span-2 bg-ink text-white py-3.5 rounded-xl text-sm font-bold hover:opacity-95">Bagikan Surat</button>
+        <button id="letterDownloadBtn" type="button" class="pressable border border-ink text-ink py-2.5 rounded-xl text-xs font-bold hover:bg-ink hover:text-white transition-colors">Simpan JPG</button>
+        <button id="letterWaBtn" type="button" class="pressable bg-[#128C7E] text-white py-2.5 rounded-xl text-xs font-bold hover:opacity-95">WhatsApp</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: hasil absen hadir (foto) -->
 <div id="shareModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-end sm:items-center justify-center p-0 sm:p-4">
   <div class="sheet-anim bg-white w-full max-w-[440px] max-h-[94dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl">
     <div class="sticky top-0 bg-white px-4 py-3 border-b border-line flex items-center justify-between z-10">
@@ -266,7 +329,6 @@
       </div>
       <button id="closeShareModalBtn" type="button" class="text-xs font-semibold text-muted hover:text-ink">Tutup</button>
     </div>
-
     <div class="p-4 space-y-4">
       <div id="sharePhotoWrapper" class="space-y-2">
         <div class="rounded-xl overflow-hidden border border-line bg-[#111827]">
@@ -277,17 +339,15 @@
           <button id="viewPhotoOutBtn" type="button" class="px-3 py-1 rounded-full text-[11px] font-semibold bg-[#F3F4F6] text-muted">Foto Pulang</button>
         </div>
       </div>
-
       <div class="space-y-1.5">
         <div class="flex items-center justify-between">
           <span class="text-xs font-bold text-ink">Pesan WhatsApp</span>
           <button id="copyCaptionBtn" type="button" class="text-xs font-semibold text-brandblue hover:underline">Salin</button>
         </div>
-        <textarea id="shareMessageBox" rows="9" readonly class="locked-box w-full rounded-xl p-3 font-mono text-xs leading-relaxed resize-none focus:outline-none"></textarea>
+        <textarea id="shareMessageBox" rows="8" readonly class="locked-box w-full rounded-xl p-3 font-mono text-xs leading-relaxed resize-none focus:outline-none"></textarea>
       </div>
-
       <div class="grid grid-cols-2 gap-2.5">
-        <button id="nativeShareBtn" type="button" class="pressable col-span-2 bg-absengreen text-white py-3.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 hover:opacity-95">
+        <button id="nativeShareBtn" type="button" class="pressable col-span-2 bg-ink text-white py-3.5 rounded-xl text-sm font-bold hover:opacity-95">
           <span id="nativeShareBtnLabel">Bagikan</span>
         </button>
         <button id="whatsappShareBtn" type="button" class="pressable bg-[#128C7E] text-white py-2.5 rounded-xl text-xs font-bold hover:opacity-95">WhatsApp</button>
@@ -300,7 +360,7 @@
 <div id="resetModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
   <div class="bg-white rounded-2xl border border-line max-w-xs w-full p-5 space-y-4">
     <h3 class="text-base font-bold text-ink">Hapus semua riwayat?</h3>
-    <p class="text-xs text-muted">Semua catatan absensi di perangkat ini akan dihapus permanen. Unduh CSV terlebih dahulu jika masih dibutuhkan.</p>
+    <p class="text-xs text-muted">Semua catatan di perangkat ini akan dihapus permanen. Unduh CSV terlebih dahulu jika masih dibutuhkan.</p>
     <div class="flex justify-end gap-2">
       <button id="cancelResetBtn" type="button" class="border border-line px-3.5 py-2 rounded-xl text-xs font-semibold">Batal</button>
       <button id="confirmResetBtn" type="button" class="bg-absenred text-white px-3.5 py-2 rounded-xl text-xs font-bold">Hapus</button>
@@ -330,6 +390,16 @@
   var MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
   var DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
+  // Warna hanya dipakai sebagai titik kecil dan segel surat
+  var STATUS = {
+    hadir: { label: 'Hadir', dot: '#00B14F', seal: '#00B14F' },
+    izin:  { label: 'Izin',  dot: '#E0A800', seal: '#B93A32' },
+    sakit: { label: 'Sakit', dot: '#E07A2F', seal: '#E07A2F' },
+    cuti:  { label: 'Cuti',  dot: '#2F6FE0', seal: '#2F6FE0' },
+    alpa:  { label: 'Alpa',  dot: '#7A4BC9', seal: '#7A4BC9' }
+  };
+  var ABSENT = ['izin', 'sakit', 'cuti', 'alpa'];
+
   var state = loadState();
   var breakEnabled = localStorage.getItem(BREAK_KEY) === '1';
   var currentGps = null;
@@ -337,13 +407,11 @@
   var resolvedAddress = '';
   var cameraStream = null;
   var facingMode = 'user';
-  var currentShareDataUrl = '';
-  var currentShareFilename = 'absensi.jpg';
-  var currentShareText = '';
-  var currentShareHasPhoto = false;
-  var activeShareRec = null;
-  var skipBreakMode = false;
   var deferredPrompt = null;
+  var selectedStatus = 'izin';
+
+  var share = { hasPhoto: false, dataUrl: '', filename: '', text: '', rec: null };
+  var letter = { dataUrl: '', filename: '', text: '', rec: null };
 
   var faceTrackEnabled = true;
   var faceTrackReady = false;
@@ -359,17 +427,19 @@
   /* ---------- Penyimpanan ---------- */
 
   function loadState() {
+    var base = { userName: '', records: [] };
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         var parsed = JSON.parse(raw);
-        return {
-          userName: String(parsed.userName || '').trim(),
-          records: Array.isArray(parsed.records) ? parsed.records : []
-        };
+        base.userName = String(parsed.userName || '').trim();
+        base.records = Array.isArray(parsed.records) ? parsed.records : [];
       }
     } catch (e) {}
-    return { userName: '', records: [] };
+    base.records.forEach(function (r) {
+      if (!r.status) r.status = 'hadir';
+    });
+    return base;
   }
 
   function saveState() {
@@ -394,48 +464,53 @@
 
   function pad(n) { return String(n).padStart(2, '0'); }
 
-  function getTodayKey(d) {
+  function todayKey(d) {
     d = d || new Date();
     return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
   }
 
-  function getCurrentMonthKey() {
-    var d = new Date();
+  function monthKey(d) {
+    d = d || new Date();
     return d.getFullYear() + '-' + pad(d.getMonth() + 1);
   }
 
-  function formatDateDMY(key) {
+  function dateDMY(key) {
     var p = String(key || '').split('-');
     return p.length !== 3 ? key : p[2] + '-' + p[1] + '-' + p[0];
   }
 
-  function formatTime(d) { return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function dateLong(key) {
+    var p = String(key || '').split('-');
+    if (p.length !== 3) return key;
+    return Number(p[2]) + ' ' + MONTHS[Number(p[1]) - 1] + ' ' + p[0];
+  }
 
-  function getFullDateIndo(d) {
-    d = d || new Date();
+  function timeKey(d) { return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+
+  function dateIndo(d) {
     return DAYS[d.getDay()] + ', ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
   }
 
   function toMinutes(hhmm) {
     if (!hhmm || hhmm.indexOf(':') < 0) return null;
-    var parts = hhmm.split(':').map(Number);
-    if (isNaN(parts[0]) || isNaN(parts[1])) return null;
-    return parts[0] * 60 + parts[1];
+    var p = hhmm.split(':').map(Number);
+    if (isNaN(p[0]) || isNaN(p[1])) return null;
+    return p[0] * 60 + p[1];
   }
 
-  function diffMinutes(start, end) {
-    var s = toMinutes(start), e = toMinutes(end);
+  function diffMinutes(a, b) {
+    var s = toMinutes(a), e = toMinutes(b);
     if (s == null || e == null || e < s) return null;
     return e - s;
   }
 
   function formatDur(mins) {
-    if (mins == null) return '—';
+    if (mins == null) return '-';
     var h = Math.floor(mins / 60), m = mins % 60;
     return h === 0 ? m + ' mnt' : h + 'j ' + m + ' mnt';
   }
 
-  function getNetWorkMinutes(rec, endFallback) {
+  function netMinutes(rec, endFallback) {
     if (!rec || !rec.checkIn) return null;
     var gross = diffMinutes(rec.checkIn, rec.checkOut || endFallback);
     if (gross == null) return null;
@@ -443,10 +518,14 @@
     return Math.max(0, gross - brk);
   }
 
-  function generateVerifyCode() {
+  function makeCode() {
     var out = '';
     for (var i = 0; i < 8; i++) out += CODE_CHARS.charAt(Math.floor(Math.random() * CODE_CHARS.length));
     return out;
+  }
+
+  function clean(s, max) {
+    return String(s == null ? '' : s).trim().slice(0, max);
   }
 
   function showToast(msg, type) {
@@ -459,72 +538,82 @@
     setTimeout(function () { el.remove(); }, 2800);
   }
 
-  function getLocationText() {
+  function locationText() {
     if (resolvedAddress) return resolvedAddress;
     if (currentGps) return currentGps.lat.toFixed(6) + ', ' + currentGps.lng.toFixed(6);
     return 'Lokasi belum tersedia';
   }
 
-  function getTodayRecord() {
-    var today = getTodayKey();
+  function todayRecord() {
+    var key = todayKey();
     for (var i = 0; i < state.records.length; i++) {
-      if (state.records[i].date === today) return state.records[i];
+      if (state.records[i].date === key) return state.records[i];
     }
     return null;
   }
 
-  function getNextStage(rec) {
+  function stageOf(rec) {
     if (!rec) return 'in';
+    if (rec.status !== 'hadir') return 'locked';
     if (rec.checkOut) return 'done';
-    if (!breakEnabled || skipBreakMode) return 'out';
+    if (!breakEnabled || rec.skipBreak) return 'out';
     if (!rec.breakStart) return 'break_start';
     if (!rec.breakEnd) return 'break_end';
     return 'out';
   }
 
-  /* ---------- Tampilan ---------- */
+  /* ---------- Tampilan absensi ---------- */
 
   function tickClock() {
     var now = new Date();
-    $('liveClockOverlay').textContent = formatTime(now);
-    $('liveDateOverlay').textContent = getFullDateIndo(now);
+    $('liveClockOverlay').textContent = timeKey(now);
+    $('liveDateOverlay').textContent = dateIndo(now);
   }
 
   function setChip(id, active, done) {
     var el = $(id);
-    if (done) el.className = 'px-2 py-1 rounded bg-absengreen/15 text-absengreen font-bold';
-    else if (active) el.className = 'px-2 py-1 rounded bg-brandblue text-white font-bold';
+    if (done) el.className = 'px-2 py-1 rounded bg-ink text-white font-bold';
+    else if (active) el.className = 'px-2 py-1 rounded border border-ink text-ink font-bold';
     else el.className = 'px-2 py-1 rounded bg-[#F3F4F6] text-muted';
   }
 
   function applyBreakToggle() {
     var btn = $('breakToggleBtn');
-    var knob = $('breakToggleKnob');
-    btn.className = 'relative w-11 h-6 rounded-full transition-colors shrink-0 ' + (breakEnabled ? 'bg-absengreen' : 'bg-[#D1D5DB]');
-    knob.style.transform = breakEnabled ? 'translateX(20px)' : 'translateX(0)';
+    btn.className = 'relative w-11 h-6 rounded-full transition-colors shrink-0 ' + (breakEnabled ? 'bg-ink' : 'bg-[#D1D5DB]');
+    $('breakToggleKnob').style.transform = breakEnabled ? 'translateX(20px)' : 'translateX(0)';
     btn.setAttribute('aria-pressed', String(breakEnabled));
     $('chipBreakStart').classList.toggle('hidden', !breakEnabled);
     $('chipBreakEnd').classList.toggle('hidden', !breakEnabled);
   }
 
-  function updateUiState() {
-    var now = new Date();
-    var rec = getTodayRecord();
-    var stage = getNextStage(rec);
+  function updateUi() {
+    var rec = todayRecord();
+    var stage = stageOf(rec);
     var hasName = Boolean(state.userName);
     var total = breakEnabled ? '4' : '2';
 
-    $('liveAddressOverlay').textContent = getLocationText();
+    $('liveAddressOverlay').textContent = locationText();
     $('liveMemberTag').textContent = hasName ? state.userName : 'Nama belum diisi';
-    $('settingsGpsCoords').textContent = currentGps
-      ? currentGps.lat.toFixed(6) + ', ' + currentGps.lng.toFixed(6)
-      : (gpsError || 'Menunggu sinyal GPS...');
+    $('settingsGpsCoords').textContent = currentGps ? currentGps.lat.toFixed(6) + ', ' + currentGps.lng.toFixed(6) : (gpsError || 'Menunggu sinyal GPS...');
     $('settingsGpsAddress').textContent = resolvedAddress || 'Alamat tampil otomatis saat GPS aktif.';
 
-    setChip('chipIn', stage === 'in', Boolean(rec && rec.checkIn));
-    setChip('chipBreakStart', stage === 'break_start', Boolean(rec && rec.breakStart));
-    setChip('chipBreakEnd', stage === 'break_end', Boolean(rec && rec.breakEnd));
-    setChip('chipOut', stage === 'out', Boolean(rec && rec.checkOut));
+    var hasHadir = Boolean(rec && rec.status === 'hadir');
+    setChip('chipIn', stage === 'in', Boolean(hasHadir && rec.checkIn));
+    setChip('chipBreakStart', stage === 'break_start', Boolean(hasHadir && rec.breakStart));
+    setChip('chipBreakEnd', stage === 'break_end', Boolean(hasHadir && rec.breakEnd));
+    setChip('chipOut', stage === 'out', Boolean(hasHadir && rec.checkOut));
+
+    var notice = $('absentNotice');
+    if (stage === 'locked') {
+      notice.classList.remove('hidden');
+      notice.innerHTML = '<span class="dot mr-1.5" style="background:' + STATUS[rec.status].dot + '"></span>' +
+        'Hari ini tercatat <b>' + escapeHtml(STATUS[rec.status].label) + '</b>. ' +
+        '<button type="button" id="openTodayLetterBtn" class="underline font-semibold">Lihat surat</button>';
+      $('openTodayLetterBtn').addEventListener('click', function () { openLetterModal(rec); });
+    } else {
+      notice.classList.add('hidden');
+      notice.innerHTML = '';
+    }
 
     var badge = $('liveBadgeMode');
     var pill = $('stageStepPill');
@@ -537,66 +626,56 @@
 
     skipBtn.classList.add('hidden');
     btn.disabled = false;
-    btn.classList.remove('opacity-45', 'cursor-not-allowed');
+    btn.classList.remove('btn-disabled');
 
-    if (stage === 'in') {
-      badge.textContent = 'Absen Masuk';
-      badge.className = 'bg-absengreen text-white text-xs font-bold px-2.5 py-1 flex items-center';
-      pill.textContent = '1/' + total;
-      btn.className = 'pressable w-full py-3.5 rounded-xl bg-absengreen text-white text-base font-bold flex items-center justify-center gap-2 shadow-sm hover:opacity-95';
-      lbl.textContent = 'Absen Masuk';
-      hint.textContent = 'Ambil foto kamera langsung.';
-      idleTitle.textContent = 'Buka Kamera';
-      idleSub.textContent = 'Ketuk untuk mengambil foto Absen Masuk.';
+    var lockedLabel = rec && rec.status !== 'hadir' ? STATUS[rec.status].label : '';
+    var cfg = {
+      in:          { badge: 'Absen Masuk',  bg: 'bg-absengreen', label: 'Absen Masuk',       pill: '1/' + total, idle: 'Buka Kamera',     sub: 'Ketuk untuk mengambil foto Absen Masuk.' },
+      break_start: { badge: 'Istirahat',    bg: 'bg-absenamber', label: 'Mulai Istirahat',   pill: '2/' + total, idle: 'Istirahat',       sub: 'Ketuk Mulai Istirahat tanpa foto.' },
+      break_end:   { badge: 'Kembali',      bg: 'bg-brandblue',  label: 'Selesai Istirahat', pill: '3/' + total, idle: 'Kembali Bekerja', sub: 'Ketuk Selesai Istirahat tanpa foto.' },
+      out:         { badge: 'Absen Pulang', bg: 'bg-absenred',   label: 'Absen Pulang',      pill: total + '/' + total, idle: 'Buka Kamera', sub: 'Ketuk untuk mengambil foto Absen Pulang.' },
+      done:        { badge: 'Selesai',      bg: 'bg-ink',        label: 'Selesai Hari Ini',  pill: total + '/' + total, idle: 'Absensi Lengkap', sub: 'Semua absensi hari ini sudah tercatat.' },
+      locked:      { badge: lockedLabel,   bg: 'bg-ink',        label: 'Tidak Hadir',       pill: '-', idle: 'Tidak Hadir', sub: 'Absensi hari ini sudah ditandai tidak hadir.' }
+    }[stage];
+
+    badge.textContent = cfg.badge;
+    badge.className = cfg.bg + ' text-white text-xs font-bold px-2.5 py-1 flex items-center';
+    pill.textContent = cfg.pill;
+    lbl.textContent = cfg.label;
+    idleTitle.textContent = cfg.idle;
+    idleSub.textContent = cfg.sub;
+    btn.className = 'pressable w-full py-3.5 rounded-xl text-white text-base font-bold flex items-center justify-center gap-2 shadow-sm hover:opacity-95 ' + cfg.bg;
+
+    if (stage === 'done' || stage === 'locked') {
+      btn.disabled = true;
+      btn.classList.add('btn-disabled');
+    }
+
+    if (!hasName) {
+      btn.disabled = true;
+      btn.classList.add('btn-disabled');
+      hint.textContent = 'Isi nama lengkap di Pengaturan dulu.';
+    } else if (stage === 'done') {
+      hint.textContent = 'Kerja bersih: ' + formatDur(netMinutes(rec));
+    } else if (stage === 'locked') {
+      hint.textContent = '';
     } else if (stage === 'break_start') {
-      badge.textContent = 'Istirahat';
-      badge.className = 'bg-absenamber text-white text-xs font-bold px-2.5 py-1 flex items-center';
-      pill.textContent = '2/' + total;
-      btn.className = 'pressable w-full py-3.5 rounded-xl bg-absenamber text-white text-base font-bold flex items-center justify-center gap-2 shadow-sm hover:opacity-95';
-      lbl.textContent = 'Mulai Istirahat';
       hint.textContent = 'Masuk ' + rec.checkIn;
       skipBtn.classList.remove('hidden');
-      idleTitle.textContent = 'Istirahat';
-      idleSub.textContent = 'Ketuk Mulai Istirahat tanpa foto.';
     } else if (stage === 'break_end') {
-      badge.textContent = 'Kembali';
-      badge.className = 'bg-brandblue text-white text-xs font-bold px-2.5 py-1 flex items-center';
-      pill.textContent = '3/' + total;
-      btn.className = 'pressable w-full py-3.5 rounded-xl bg-brandblue text-white text-base font-bold flex items-center justify-center gap-2 shadow-sm hover:opacity-95';
-      lbl.textContent = 'Selesai Istirahat';
       hint.textContent = 'Istirahat mulai ' + rec.breakStart;
-      idleTitle.textContent = 'Kembali Bekerja';
-      idleSub.textContent = 'Ketuk Selesai Istirahat tanpa foto.';
-    } else if (stage === 'out') {
-      badge.textContent = 'Absen Pulang';
-      badge.className = 'bg-absenred text-white text-xs font-bold px-2.5 py-1 flex items-center';
-      pill.textContent = total + '/' + total;
-      btn.className = 'pressable w-full py-3.5 rounded-xl bg-absenred text-white text-base font-bold flex items-center justify-center gap-2 shadow-sm hover:opacity-95';
-      lbl.textContent = 'Absen Pulang';
+    } else if (stage === 'out' && rec) {
       var brk = diffMinutes(rec.breakStart, rec.breakEnd);
       hint.textContent = 'Masuk ' + rec.checkIn + (brk != null ? ' · Istirahat ' + formatDur(brk) : '');
-      idleTitle.textContent = 'Buka Kamera';
-      idleSub.textContent = 'Ketuk untuk mengambil foto Absen Pulang.';
     } else {
-      badge.textContent = 'Selesai';
-      badge.className = 'bg-ink text-white text-xs font-bold px-2.5 py-1 flex items-center';
-      pill.textContent = total + '/' + total;
-      btn.className = 'w-full py-3.5 rounded-xl bg-ink text-white text-base font-bold flex items-center justify-center gap-2 opacity-55 cursor-not-allowed';
-      lbl.textContent = 'Selesai Hari Ini';
-      btn.disabled = true;
-      hint.textContent = 'Kerja bersih: ' + formatDur(getNetWorkMinutes(rec));
-      idleTitle.textContent = 'Absensi Lengkap';
-      idleSub.textContent = 'Semua absensi hari ini sudah tercatat.';
+      hint.textContent = currentGps ? 'Lokasi terdeteksi. Siap absen.' : 'Menunggu lokasi GPS...';
     }
 
-    if (!hasName && stage !== 'done') {
-      btn.disabled = true;
-      btn.classList.add('opacity-45', 'cursor-not-allowed');
-      hint.textContent = 'Isi nama lengkap di Pengaturan dulu.';
-    }
-
+    updateAbsentForm();
     applyBreakToggle();
   }
+
+  /* ---------- GPS ---------- */
 
   function setGpsUi(ok, text) {
     $('gpsLiveDot').className = 'w-2 h-2 rounded-full ' + (ok ? 'bg-absengreen' : 'bg-[#EF4444]');
@@ -610,7 +689,7 @@
         .then(function (data) {
           if (data && data.display_name) {
             resolvedAddress = data.display_name;
-            updateUiState();
+            updateUi();
           }
         })
         .catch(function () {});
@@ -621,7 +700,7 @@
     if (!navigator.geolocation) {
       gpsError = 'GPS tidak tersedia di perangkat ini.';
       setGpsUi(false, 'GPS Nonaktif');
-      updateUiState();
+      updateUi();
       return;
     }
     navigator.geolocation.getCurrentPosition(
@@ -630,18 +709,18 @@
         gpsError = null;
         setGpsUi(true, 'GPS Aktif');
         reverseGeocode(pos.coords.latitude, pos.coords.longitude);
-        updateUiState();
+        updateUi();
       },
       function () {
         gpsError = 'Izin lokasi belum aktif.';
         setGpsUi(false, 'GPS Nonaktif');
-        updateUiState();
+        updateUi();
       },
       { enableHighAccuracy: true, timeout: 8000, maximumAge: 10000 }
     );
   }
 
-  /* ---------- Face tracking ---------- */
+  /* ---------- Scan wajah ---------- */
 
   function updateFacePill() {
     var pill = $('faceTrackPill');
@@ -722,8 +801,7 @@
     smoothBox = null;
     smoothKeypoints = null;
     var fc = $('faceTrackCanvas');
-    var fctx = fc.getContext('2d');
-    fctx.clearRect(0, 0, fc.width, fc.height);
+    fc.getContext('2d').clearRect(0, 0, fc.width, fc.height);
     fc.classList.add('hidden');
     updateFacePill();
   }
@@ -747,7 +825,6 @@
     var ctx = fc.getContext('2d');
     ctx.clearRect(0, 0, cw, ch);
 
-    // Efek plugin menggantikan overlay default bila aktif
     if (window.HadirEffects && HadirEffects.active !== 'none') {
       var face = smoothBox ? { box: smoothBox, keypoints: smoothKeypoints || [] } : null;
       HadirEffects.render(ctx, cw, ch, face);
@@ -945,29 +1022,28 @@
       });
   }
 
-  /* ---------- Foto ber-cap ---------- */
+  /* ---------- Gambar helper ---------- */
 
-  function roundRectPath(ctx, x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.lineTo(x + w - r, y);
-    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-    ctx.lineTo(x + w, y + h - r);
-    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-    ctx.lineTo(x + r, y + h);
-    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-    ctx.lineTo(x, y + r);
-    ctx.quadraticCurveTo(x, y, x + r, y);
-    ctx.closePath();
+  function roundRect(x, px, py, w, h, r) {
+    x.beginPath();
+    x.moveTo(px + r, py);
+    x.lineTo(px + w - r, py);
+    x.quadraticCurveTo(px + w, py, px + w, py + r);
+    x.lineTo(px + w, py + h - r);
+    x.quadraticCurveTo(px + w, py + h, px + w - r, py + h);
+    x.lineTo(px + r, py + h);
+    x.quadraticCurveTo(px, py + h, px, py + h - r);
+    x.lineTo(px, py + r);
+    x.quadraticCurveTo(px, py, px + r, py);
+    x.closePath();
   }
 
-  function wrapLines(ctx, text, maxWidth, maxLines) {
+  function wrapLines(x, text, maxWidth, maxLines) {
     var words = String(text || '').split(/\s+/);
-    var lines = [];
-    var cur = '';
+    var lines = [], cur = '';
     for (var i = 0; i < words.length; i++) {
       var test = cur ? cur + ' ' + words[i] : words[i];
-      if (ctx.measureText(test).width > maxWidth && cur) {
+      if (x.measureText(test).width > maxWidth && cur) {
         lines.push(cur);
         cur = words[i];
         if (lines.length === maxLines - 1) break;
@@ -979,6 +1055,24 @@
     return lines;
   }
 
+  function rng(seed) {
+    var s = seed;
+    return function () {
+      s = (s * 9301 + 49297) % 233280;
+      return s / 233280;
+    };
+  }
+
+  function shade(hex, f) {
+    var n = parseInt(hex.slice(1), 16);
+    var r = Math.min(255, Math.round(((n >> 16) & 255) * f));
+    var g = Math.min(255, Math.round(((n >> 8) & 255) * f));
+    var b = Math.min(255, Math.round((n & 255) * f));
+    return 'rgb(' + r + ',' + g + ',' + b + ')';
+  }
+
+  /* ---------- Foto absen hadir (dengan cap) ---------- */
+
   function renderStampedPhoto(opt) {
     var video = $('cameraVideo');
     var canvas = $('captureCanvas');
@@ -986,7 +1080,6 @@
     canvas.width = w;
     canvas.height = h;
     var ctx = canvas.getContext('2d');
-
     if (!cameraStream || video.readyState < 2) return null;
 
     var iw = video.videoWidth || w, ih = video.videoHeight || h;
@@ -997,7 +1090,6 @@
     ctx.drawImage(video, (w - nw) / 2, (h - nh) / 2, nw, nh);
     ctx.restore();
 
-    // Merek di kanan atas
     ctx.save();
     ctx.shadowColor = 'rgba(0,0,0,0.45)';
     ctx.shadowBlur = 8;
@@ -1013,7 +1105,6 @@
     ctx.fillText('Waktu terverifikasi', w - 24, 78);
     ctx.restore();
 
-    // Kode verifikasi vertikal di tepi kanan
     ctx.save();
     ctx.translate(w - 18, h * 0.45);
     ctx.rotate(-Math.PI / 2);
@@ -1030,12 +1121,12 @@
 
     var grad = ctx.createLinearGradient(0, footerY - 260, 0, footerY);
     grad.addColorStop(0, 'rgba(0,0,0,0)');
-    grad.addColorStop(1, 'rgba(0,0,0,0.7)');
+    grad.addColorStop(1, 'rgba(0,0,0,0.72)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, footerY - 260, w, 260);
 
     ctx.font = '500 22px Inter, sans-serif';
-    var addrLines = wrapLines(ctx, getLocationText(), w - padX * 2 - 26, 3);
+    var addrLines = wrapLines(ctx, locationText(), w - padX * 2 - 26, 3);
     var lineH = 29;
     var dateY = shieldY - 30 - addrLines.length * lineH - 6;
     var badgeH = 52;
@@ -1047,7 +1138,7 @@
     var rightW = ctx.measureText(opt.time).width + 28;
 
     ctx.save();
-    roundRectPath(ctx, padX, badgeY, leftW + rightW, badgeH, 6);
+    roundRect(ctx, padX, badgeY, leftW + rightW, badgeH, 6);
     ctx.clip();
     ctx.fillStyle = opt.color;
     ctx.fillRect(padX, badgeY, leftW, badgeH);
@@ -1072,7 +1163,7 @@
     ctx.shadowBlur = 5;
     ctx.fillStyle = '#FFFFFF';
     ctx.font = '600 26px Inter, sans-serif';
-    ctx.fillText(getFullDateIndo(new Date()), padX + 18, dateY);
+    ctx.fillText(dateIndo(new Date()), padX + 18, dateY);
     ctx.font = '500 22px Inter, sans-serif';
     addrLines.forEach(function (line, i) {
       ctx.fillText(line, padX + 18, dateY + 32 + i * lineH);
@@ -1096,11 +1187,165 @@
     return canvas.toDataURL('image/jpeg', 0.82);
   }
 
-  /* ---------- Pesan & berbagi ---------- */
+  /* ---------- Surat tidak hadir ---------- */
 
-  function buildLockedMessage(stage, rec, timeStr) {
-    var tgl = formatDateDMY(rec.date);
-    var loc = rec.address || getLocationText();
+  function drawSeal(x, cx, cy, color, text) {
+    var R = 96, r = 86, n = 30;
+    x.beginPath();
+    for (var i = 0; i < n * 2; i++) {
+      var rad = i % 2 === 0 ? R : r;
+      var a = (Math.PI * 2 * i) / (n * 2);
+      var px = cx + Math.cos(a) * rad;
+      var py = cy + Math.sin(a) * rad;
+      if (i === 0) x.moveTo(px, py); else x.lineTo(px, py);
+    }
+    x.closePath();
+    x.fillStyle = shade(color, 0.72);
+    x.fill();
+
+    x.beginPath();
+    x.arc(cx, cy, 70, 0, Math.PI * 2);
+    x.fillStyle = color;
+    x.fill();
+
+    x.beginPath();
+    x.arc(cx - 18, cy - 24, 30, Math.PI * 1.1, Math.PI * 1.6);
+    x.strokeStyle = 'rgba(255,255,255,0.25)';
+    x.lineWidth = 6;
+    x.lineCap = 'round';
+    x.stroke();
+
+    x.font = '800 40px "Inter", sans-serif';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.fillStyle = '#FBF7EC';
+    x.fillText(text, cx, cy + 2);
+  }
+
+  // Baris isi surat. Keterangan bersifat opsional, jika kosong tidak ditampilkan.
+  function letterLines(rec) {
+    var n = rec.member;
+    var r = clean(rec.reason, 140);
+    if (rec.status === 'izin') {
+      return ['Yth. Admin,', 'Dengan hormat, saya ' + n + ',', 'mengajukan izin tidak masuk kerja' + (r ? ' karena ' + r : '') + '.', '', 'Mohon dapat dimaklumi.', 'Terima kasih.'];
+    }
+    if (rec.status === 'sakit') {
+      var sakit = ['Yth. Admin,', 'Dengan hormat, saya ' + n + ',', 'memberitahukan bahwa saya', 'tidak dapat masuk kerja karena sakit.'];
+      if (r) sakit.push('Keterangan: ' + r + '.');
+      return sakit.concat(['', 'Semoga dapat dimaklumi.', 'Terima kasih.']);
+    }
+    if (rec.status === 'cuti') {
+      var cuti = ['Yth. Admin,', 'Dengan hormat, saya ' + n + ',', 'mengajukan cuti tidak masuk kerja.'];
+      if (r) cuti.push('Keterangan: ' + r + '.');
+      return cuti.concat(['', 'Mohon persetujuannya.', 'Terima kasih.']);
+    }
+    var alpa = ['Yth. Admin,', 'Saya ' + n + ' tidak masuk kerja', 'tanpa keterangan.'];
+    if (r) alpa.push('Catatan: ' + r + '.');
+    return alpa.concat(['', 'Mohon maaf atas kelalaian ini.']);
+  }
+
+  function drawLetter(rec) {
+    var LW = 1080, LH = 1350;
+    var c = document.createElement('canvas');
+    c.width = LW;
+    c.height = LH;
+    var x = c.getContext('2d');
+    var s = STATUS[rec.status];
+    var blueInk = '#1F3F9E';
+    var r = rng(13);
+
+    x.fillStyle = '#FBF7EC';
+    x.fillRect(0, 0, LW, LH);
+    x.fillStyle = 'rgba(120, 90, 40, 0.06)';
+    for (var i = 0; i < 2200; i++) x.fillRect(r() * LW, r() * LH, 1.4, 1.4);
+
+    x.strokeStyle = 'rgba(31, 63, 158, 0.16)';
+    x.lineWidth = 2;
+    for (var y = 380; y < LH - 120; y += 72) {
+      x.beginPath();
+      x.moveTo(80, y);
+      x.lineTo(LW - 80, y);
+      x.stroke();
+    }
+    x.strokeStyle = 'rgba(190, 70, 60, 0.35)';
+    x.lineWidth = 3;
+    x.beginPath();
+    x.moveTo(150, 0);
+    x.lineTo(150, LH);
+    x.stroke();
+
+    x.textAlign = 'right';
+    x.textBaseline = 'alphabetic';
+    x.fillStyle = blueInk;
+    x.font = '600 56px Caveat, cursive';
+    x.fillText(dateLong(rec.date), LW - 90, 150);
+
+    x.textAlign = 'left';
+    x.font = '700 110px Caveat, cursive';
+    x.fillText('Surat ' + s.label, 190, 240);
+
+    x.font = '500 58px Caveat, cursive';
+    var lines = letterLines(rec);
+    var y0 = 380;
+    lines.forEach(function (line, i) {
+      if (line) x.fillText(line, 190, y0 + i * 72 - 14);
+    });
+
+    var sigY = y0 + lines.length * 72 - 14;
+    x.font = '700 64px Caveat, cursive';
+    x.fillText('Hormat saya,', 190, sigY + 72);
+    x.font = '700 80px Caveat, cursive';
+    x.fillText(rec.member, 190, sigY + 72 * 2 + 20);
+
+    drawSeal(x, LW - 230, LH - 260, s.seal, s.label.toUpperCase());
+
+    x.textAlign = 'left';
+    x.font = '500 22px "IBM Plex Mono", monospace';
+    x.fillStyle = '#16140F';
+    x.globalAlpha = 0.55;
+    x.fillText('Kode ' + rec.verifyCode + ' · absenku', 190, LH - 90);
+    x.globalAlpha = 1;
+
+    return c;
+  }
+
+  function absentMessage(rec) {
+    var s = STATUS[rec.status];
+    var L = [
+      '*📝 SURAT ' + s.label.toUpperCase() + '*',
+      '━━━━━━━━━━━━━━━━',
+      '📅 Tanggal : ' + dateDMY(rec.date),
+      '👤 Nama    : ' + rec.member,
+      '📌 Status  : ' + s.label
+    ];
+    if (rec.reason) L.push('📝 Alasan  : ' + rec.reason);
+    L.push('🔐 Kode    : ' + rec.verifyCode);
+    return L.join('\n');
+  }
+
+  function openLetterModal(rec) {
+    var canvas = drawLetter(rec);
+    letter.dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+    letter.filename = 'surat-' + rec.status + '-' + rec.verifyCode + '.jpg';
+    letter.text = absentMessage(rec);
+    letter.rec = rec;
+
+    $('letterTitle').textContent = 'Surat ' + STATUS[rec.status].label;
+    $('letterSub').textContent = rec.member + ' · ' + dateDMY(rec.date);
+    $('letterImg').src = letter.dataUrl;
+    $('letterMessageBox').value = letter.text;
+    $('letterModal').classList.remove('hidden');
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    return fetch(dataUrl).then(function (r) { return r.blob(); });
+  }
+
+  /* ---------- Pesan absen hadir ---------- */
+
+  function buildHadirMessage(stage, rec, timeStr) {
+    var tgl = dateDMY(rec.date);
+    var loc = rec.address || locationText();
     var lat = rec.lat != null ? rec.lat : (currentGps ? currentGps.lat : null);
     var lng = rec.lng != null ? rec.lng : (currentGps ? currentGps.lng : null);
     var mapsUrl = lat != null && lng != null ? 'https://maps.google.com/?q=' + Number(lat).toFixed(6) + ',' + Number(lng).toFixed(6) : '';
@@ -1140,7 +1385,7 @@
       L.push('🕐 Masuk        : ' + rec.checkIn + ' WIB');
       if (hasBrk) L.push('☕ Istirahat    : ' + rec.breakStart + ' – ' + rec.breakEnd + ' (' + formatDur(diffMinutes(rec.breakStart, rec.breakEnd)) + ')');
       L.push('🕔 Pulang       : ' + timeStr + ' WIB');
-      L.push('⏱️ Kerja Bersih : ' + formatDur(getNetWorkMinutes(rec)));
+      L.push('⏱️ Kerja Bersih : ' + formatDur(netMinutes(rec)));
       L.push('📍 Lokasi       : ' + loc);
       if (mapsUrl) L.push('🗺️ Peta         : ' + mapsUrl);
       if (code) L.push(code);
@@ -1148,10 +1393,10 @@
     return L.join('\n');
   }
 
-  function setSharePhotoPreview(url, name) {
-    currentShareDataUrl = url || '';
-    currentShareFilename = name;
-    $('sharePreviewImg').src = currentShareDataUrl;
+  function setPhotoPreview(url, name) {
+    share.dataUrl = url || '';
+    share.filename = name;
+    $('sharePreviewImg').src = share.dataUrl;
   }
 
   function markPhotoTab(which) {
@@ -1159,26 +1404,26 @@
     $('viewPhotoOutBtn').className = 'px-3 py-1 rounded-full text-[11px] font-semibold ' + (which === 'out' ? 'bg-ink text-white' : 'bg-[#F3F4F6] text-muted');
   }
 
-  function openShareSheet(stage, rec, timeStr, photoDataUrl) {
+  function openShareSheet(stage, rec, timeStr, photoUrl) {
     var titles = { in: 'Absen Masuk', break_start: 'Mulai Istirahat', break_end: 'Selesai Istirahat', out: 'Absen Pulang' };
-    activeShareRec = rec;
-    currentShareHasPhoto = Boolean(photoDataUrl);
-    currentShareText = buildLockedMessage(stage, rec, timeStr);
+    share.rec = rec;
+    share.hasPhoto = Boolean(photoUrl);
+    share.text = buildHadirMessage(stage, rec, timeStr);
 
     $('shareModalTitle').textContent = titles[stage] || 'Laporan Absensi';
-    $('shareModalSub').textContent = rec.member + ' · ' + formatDateDMY(rec.date) + ' · ' + timeStr + ' WIB';
-    $('shareMessageBox').value = currentShareText;
+    $('shareModalSub').textContent = rec.member + ' · ' + dateDMY(rec.date) + ' · ' + timeStr + ' WIB';
+    $('shareMessageBox').value = share.text;
 
     var wrap = $('sharePhotoWrapper');
     var tabs = $('photoSwitchTabs');
     var dl = $('downloadShareImgBtn');
     var label = $('nativeShareBtnLabel');
 
-    if (currentShareHasPhoto) {
+    if (share.hasPhoto) {
       wrap.classList.remove('hidden');
       dl.classList.remove('hidden');
       label.textContent = 'Bagikan Foto + Pesan';
-      setSharePhotoPreview(photoDataUrl, 'absensi-' + stage + '-' + rec.date + '.jpg');
+      setPhotoPreview(photoUrl, 'absensi-' + stage + '-' + rec.date + '.jpg');
       if (rec.selfieIn && rec.selfieOut) {
         tabs.classList.remove('hidden');
         markPhotoTab(stage === 'out' ? 'out' : 'in');
@@ -1202,7 +1447,7 @@
     document.body.appendChild(a);
     a.click();
     a.remove();
-    showToast('Foto JPG tersimpan.');
+    showToast('File tersimpan.');
   }
 
   function dataUrlToFile(dataUrl, filename) {
@@ -1234,7 +1479,7 @@
     }
   }
 
-  /* ---------- Absen ---------- */
+  /* ---------- Aksi absen hadir ---------- */
 
   function handlePrimaryAction() {
     if (!state.userName) {
@@ -1242,12 +1487,12 @@
       showToast('Isi nama lengkap dulu.', 'warn');
       return;
     }
-    var rec = getTodayRecord();
-    var stage = getNextStage(rec);
-    if (stage === 'done') return;
+    var rec = todayRecord();
+    var stage = stageOf(rec);
+    if (stage === 'done' || stage === 'locked') return;
 
     var now = new Date();
-    var timeStr = formatTime(now);
+    var time = timeKey(now);
 
     if (stage === 'in' || stage === 'out') {
       var video = $('cameraVideo');
@@ -1262,18 +1507,18 @@
       }
 
       var isOut = stage === 'out';
-      var code = isOut && rec.verifyCode ? rec.verifyCode : generateVerifyCode();
-      var photoUrl = renderStampedPhoto({
+      var code = isOut ? rec.verifyCode : makeCode();
+      var photo = renderStampedPhoto({
         label: isOut ? 'Absen Pulang' : 'Absen Masuk',
         color: isOut ? '#DC2626' : '#00B14F',
-        time: timeStr,
+        time: time,
         code: code,
-        inStr: isOut ? rec.checkIn : timeStr,
-        outStr: isOut ? timeStr : '',
-        net: isOut ? formatDur(getNetWorkMinutes(rec, timeStr)) : '—',
+        inStr: isOut ? rec.checkIn : time,
+        outStr: isOut ? time : '',
+        net: isOut ? formatDur(netMinutes(rec, time)) : '-',
         hasBreak: Boolean(isOut && rec.breakStart && rec.breakEnd)
       });
-      if (!photoUrl) {
+      if (!photo) {
         showToast('Gagal mengambil foto dari kamera.', 'error');
         return;
       }
@@ -1281,60 +1526,161 @@
       if (!isOut) {
         var newRec = {
           id: 'rec_' + Date.now(),
-          date: getTodayKey(now),
+          date: todayKey(now),
           member: state.userName,
-          checkIn: timeStr,
+          status: 'hadir',
+          checkIn: time,
           breakStart: '',
           breakEnd: '',
           checkOut: '',
+          skipBreak: false,
+          reason: '',
           verifyCode: code,
-          address: getLocationText(),
+          address: locationText(),
           lat: currentGps ? currentGps.lat : null,
           lng: currentGps ? currentGps.lng : null,
-          selfieIn: photoUrl,
+          selfieIn: photo,
           selfieOut: ''
         };
         state.records.unshift(newRec);
         if (!saveState()) { state.records.shift(); return; }
-        updateUiState();
+        updateUi();
         renderRekap();
-        openShareSheet('in', newRec, timeStr, photoUrl);
+        openShareSheet('in', newRec, time, photo);
       } else {
-        rec.checkOut = timeStr;
-        rec.selfieOut = photoUrl;
-        if (!rec.verifyCode) rec.verifyCode = code;
-        if (!rec.address || rec.address === 'Lokasi belum tersedia') rec.address = getLocationText();
+        rec.checkOut = time;
+        rec.selfieOut = photo;
+        if (!rec.address || rec.address === 'Lokasi belum tersedia') rec.address = locationText();
         if (rec.lat == null && currentGps) {
           rec.lat = currentGps.lat;
           rec.lng = currentGps.lng;
         }
-        skipBreakMode = false;
         saveState();
-        updateUiState();
+        updateUi();
         renderRekap();
-        openShareSheet('out', rec, timeStr, photoUrl);
+        openShareSheet('out', rec, time, photo);
       }
       return;
     }
 
     if (stage === 'break_start') {
-      rec.breakStart = timeStr;
+      rec.breakStart = time;
       saveState();
-      updateUiState();
+      updateUi();
       renderRekap();
-      openShareSheet('break_start', rec, timeStr, null);
+      openShareSheet('break_start', rec, time, null);
     } else if (stage === 'break_end') {
-      rec.breakEnd = timeStr;
+      rec.breakEnd = time;
       saveState();
-      updateUiState();
+      updateUi();
       renderRekap();
-      openShareSheet('break_end', rec, timeStr, null);
+      openShareSheet('break_end', rec, time, null);
     }
+  }
+
+  function skipBreak() {
+    var rec = todayRecord();
+    if (!rec || stageOf(rec) !== 'break_start') return;
+    rec.skipBreak = true;
+    saveState();
+    updateUi();
+    showToast('Lanjut ke Absen Pulang.');
+  }
+
+  /* ---------- Tab Tidak Hadir ---------- */
+
+  function renderStatusOptions() {
+    $('statusOptions').innerHTML = ABSENT.map(function (key) {
+      var s = STATUS[key];
+      var on = key === selectedStatus;
+      return '<button type="button" data-status="' + key + '" class="pressable flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-semibold border ' +
+        (on ? 'bg-ink text-white border-ink' : 'bg-white text-ink border-line') + '">' +
+        '<span class="dot" style="background:' + s.dot + '"></span>' + s.label + '</button>';
+    }).join('');
+  }
+
+  function updateAbsentForm() {
+    var rec = todayRecord();
+    var wrap = $('absentFormWrap');
+    var note = $('absentFormNote');
+    var blocked = Boolean(rec);
+    wrap.querySelectorAll('button, textarea').forEach(function (el) {
+      if (el.id === 'saveStatusBtn' || el.id === 'reasonInput' || el.dataset.status) el.disabled = blocked;
+    });
+    $('saveStatusBtn').classList.toggle('btn-disabled', blocked);
+    note.classList.toggle('hidden', !blocked);
+    note.textContent = blocked ? 'Absensi hari ini sudah tercatat. Lihat di tab Absensi.' : '';
+  }
+
+  function renderAbsentList() {
+    var list = state.records
+      .filter(function (r) { return r.status !== 'hadir'; })
+      .sort(function (a, b) { return b.date.localeCompare(a.date); });
+    var box = $('absentListContainer');
+    var empty = $('absentListEmpty');
+    if (!list.length) {
+      box.innerHTML = '';
+      empty.classList.remove('hidden');
+      return;
+    }
+    empty.classList.add('hidden');
+    box.innerHTML = list.map(function (r) {
+      var s = STATUS[r.status];
+      return '<div class="py-3 flex items-center justify-between gap-3">' +
+        '<div class="min-w-0">' +
+          '<p class="text-sm font-semibold text-ink"><span class="dot mr-1.5" style="background:' + s.dot + '"></span>' + escapeHtml(s.label) +
+            ' <span class="text-xs font-mono font-normal text-muted ml-1">' + escapeHtml(dateDMY(r.date)) + '</span></p>' +
+          (r.reason ? '<p class="text-[11px] text-muted mt-0.5 truncate">' + escapeHtml(r.reason) + '</p>' : '') +
+        '</div>' +
+        '<div class="flex items-center gap-3 shrink-0">' +
+          '<button type="button" data-letter="' + escapeHtml(r.id) + '" class="text-xs font-semibold text-brandblue">Surat</button>' +
+          '<button type="button" data-del-absent="' + escapeHtml(r.id) + '" class="text-[11px] text-muted hover:text-absenred">Hapus</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function saveAbsentStatus() {
+    if (!state.userName) {
+      switchTab('pengaturan');
+      showToast('Isi nama lengkap dulu.', 'warn');
+      return;
+    }
+    if (todayRecord()) {
+      showToast('Absensi hari ini sudah tercatat.', 'warn');
+      return;
+    }
+    var now = new Date();
+    var rec = {
+      id: 'rec_' + Date.now(),
+      date: todayKey(now),
+      member: state.userName,
+      status: selectedStatus,
+      checkIn: '',
+      breakStart: '',
+      breakEnd: '',
+      checkOut: '',
+      skipBreak: false,
+      reason: clean($('reasonInput').value, 140),
+      verifyCode: makeCode(),
+      address: locationText(),
+      lat: currentGps ? currentGps.lat : null,
+      lng: currentGps ? currentGps.lng : null,
+      selfieIn: '',
+      selfieOut: ''
+    };
+    state.records.unshift(rec);
+    if (!saveState()) { state.records.shift(); return; }
+    $('reasonInput').value = '';
+    updateUi();
+    renderRekap();
+    renderAbsentList();
+    openLetterModal(rec);
   }
 
   /* ---------- Laporan ---------- */
 
-  function getFilteredRecords() {
+  function filteredRecords() {
     var month = $('filterMonth').value;
     var member = $('filterMember').value;
     return state.records
@@ -1356,14 +1702,20 @@
     }).join('');
     sel.value = prev === 'all' || names.indexOf(prev) >= 0 ? prev : 'all';
 
-    var rows = getFilteredRecords();
+    var rows = filteredRecords();
     var totalBrk = 0, totalNet = 0;
+    var counts = { hadir: 0, izin: 0, sakit: 0, cuti: 0, alpa: 0 };
     rows.forEach(function (r) {
+      counts[r.status] = (counts[r.status] || 0) + 1;
       totalBrk += diffMinutes(r.breakStart, r.breakEnd) || 0;
-      totalNet += getNetWorkMinutes(r) || 0;
+      totalNet += netMinutes(r) || 0;
     });
 
-    $('statTotalDays').textContent = rows.length;
+    $('statHadir').textContent = counts.hadir;
+    $('statIzin').textContent = counts.izin;
+    $('statSakit').textContent = counts.sakit;
+    $('statCuti').textContent = counts.cuti;
+    $('statAlpa').textContent = counts.alpa;
     $('statTotalBreak').textContent = totalBrk + 'm';
     $('statTotalHours').textContent = Math.floor(totalNet / 60) + 'j';
 
@@ -1376,19 +1728,27 @@
     }
     emptyEl.classList.add('hidden');
     listEl.innerHTML = rows.map(function (r) {
-      var brk = formatDur(diffMinutes(r.breakStart, r.breakEnd));
-      var net = formatDur(getNetWorkMinutes(r));
+      var s = STATUS[r.status] || STATUS.hadir;
+      var detail;
+      if (r.status === 'hadir') {
+        var brk = formatDur(diffMinutes(r.breakStart, r.breakEnd));
+        detail = '<p class="text-[11px] font-mono text-muted mt-0.5">Masuk ' + escapeHtml(r.checkIn || '-') +
+          (breakEnabled ? ' · Istirahat ' + escapeHtml(brk) : '') +
+          ' · Pulang ' + escapeHtml(r.checkOut || '-') + '</p>' +
+          '<p class="text-[11px] font-semibold text-ink mt-0.5">Kerja bersih: ' + escapeHtml(formatDur(netMinutes(r))) + '</p>';
+      } else {
+        detail = r.reason ? '<p class="text-[11px] text-muted mt-0.5">' + escapeHtml(r.reason) + '</p>' : '';
+      }
+      var actionLabel = r.status === 'hadir' ? 'Detail' : 'Surat';
       return '<div class="py-3.5 flex items-center justify-between gap-3">' +
         '<div class="min-w-0">' +
           '<p class="text-sm font-bold text-ink truncate">' + escapeHtml(r.member) +
-            ' <span class="text-xs font-mono font-normal text-muted ml-1">' + escapeHtml(formatDateDMY(r.date)) + '</span></p>' +
-          '<p class="text-[11px] font-mono text-muted mt-0.5">Masuk ' + escapeHtml(r.checkIn || '-') +
-            (breakEnabled ? ' · Istirahat ' + escapeHtml(brk) : '') +
-            ' · Pulang ' + escapeHtml(r.checkOut || '-') + '</p>' +
-          '<p class="text-[11px] font-semibold text-brandblue mt-0.5">Kerja bersih: ' + escapeHtml(net) + '</p>' +
+            ' <span class="text-xs font-mono font-normal text-muted ml-1">' + escapeHtml(dateDMY(r.date)) + '</span></p>' +
+          '<p class="text-[11px] font-semibold text-ink mt-0.5"><span class="dot mr-1" style="background:' + s.dot + '"></span>' + escapeHtml(s.label) + '</p>' +
+          detail +
         '</div>' +
         '<div class="flex flex-col items-end gap-1.5 shrink-0">' +
-          '<button type="button" data-share-rec="' + escapeHtml(r.id) + '" class="text-xs font-semibold text-brandblue">Detail</button>' +
+          '<button type="button" data-open="' + escapeHtml(r.id) + '" class="text-xs font-semibold text-ink underline underline-offset-2">' + actionLabel + '</button>' +
           '<button type="button" data-del-rec="' + escapeHtml(r.id) + '" class="text-[11px] text-muted hover:text-absenred">Hapus</button>' +
         '</div>' +
       '</div>';
@@ -1396,7 +1756,7 @@
   }
 
   function buildTabular(rows, delim) {
-    var head = ['Tanggal', 'Nama', 'Masuk', 'Istirahat Mulai', 'Istirahat Selesai', 'Durasi Istirahat', 'Pulang', 'Kerja Bersih', 'Kode', 'Lokasi'];
+    var head = ['Tanggal', 'Status', 'Nama', 'Masuk', 'Istirahat Mulai', 'Istirahat Selesai', 'Durasi Istirahat', 'Pulang', 'Kerja Bersih', 'Alasan', 'Kode', 'Lokasi'];
     function esc(v) {
       var s = String(v == null ? '' : v);
       return delim === ',' ? '"' + s.replace(/"/g, '""') + '"' : s.replace(/[\t\n\r]/g, ' ');
@@ -1404,9 +1764,9 @@
     var out = [head.map(esc).join(delim)];
     rows.forEach(function (r) {
       out.push([
-        r.date, r.member, r.checkIn || '', r.breakStart || '', r.breakEnd || '',
-        formatDur(diffMinutes(r.breakStart, r.breakEnd)), r.checkOut || '',
-        formatDur(getNetWorkMinutes(r)), r.verifyCode || '', r.address || ''
+        r.date, (STATUS[r.status] || STATUS.hadir).label, r.member, r.checkIn || '', r.breakStart || '', r.breakEnd || '',
+        formatDur(diffMinutes(r.breakStart, r.breakEnd)), r.checkOut || '', formatDur(netMinutes(r)),
+        r.reason || '', r.verifyCode || '', r.address || ''
       ].map(esc).join(delim));
     });
     return out.join('\n');
@@ -1415,13 +1775,18 @@
   /* ---------- Navigasi ---------- */
 
   function switchTab(tab) {
-    ['absensi', 'rekap', 'pengaturan'].forEach(function (t) {
+    ['absensi', 'tidakhadir', 'rekap', 'pengaturan'].forEach(function (t) {
       $('view-' + t).classList.toggle('hidden', t !== tab);
     });
     document.querySelectorAll('.bottom-nav-btn').forEach(function (b) {
       b.classList.toggle('active', b.dataset.tab === tab);
     });
     if (tab === 'rekap') renderRekap();
+    if (tab === 'tidakhadir') {
+      renderStatusOptions();
+      updateAbsentForm();
+      renderAbsentList();
+    }
     if (tab === 'pengaturan') {
       $('activeNameInput').value = state.userName;
       applyBreakToggle();
@@ -1441,7 +1806,7 @@
     });
     $('openTimesheetBtn').addEventListener('click', function () { switchTab('rekap'); });
     $('menuShortcutBtn').addEventListener('click', function () { switchTab('pengaturan'); });
-    $('verifyBadgeBtn').addEventListener('click', requestGps);
+    $('gpsBadgeBtn').addEventListener('click', requestGps);
     $('refreshGpsBtn').addEventListener('click', function () {
       requestGps();
       showToast('Memperbarui lokasi GPS...');
@@ -1476,64 +1841,98 @@
       facingMode = facingMode === 'user' ? 'environment' : 'user';
       startCamera();
     });
-    $('skipBreakBtn').addEventListener('click', function () {
-      skipBreakMode = true;
-      updateUiState();
-    });
+    $('skipBreakBtn').addEventListener('click', skipBreak);
     $('primaryAbsenBtn').addEventListener('click', handlePrimaryAction);
 
-    $('closeShareModalBtn').addEventListener('click', function () {
-      $('shareModal').classList.add('hidden');
+    $('statusOptions').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-status]');
+      if (!b || b.disabled) return;
+      selectedStatus = b.dataset.status;
+      renderStatusOptions();
     });
+    $('saveStatusBtn').addEventListener('click', saveAbsentStatus);
+
+    $('absentListContainer').addEventListener('click', function (e) {
+      var l = e.target.closest('[data-letter]');
+      if (l) {
+        var r1 = state.records.find(function (r) { return r.id === l.dataset.letter; });
+        if (r1) openLetterModal(r1);
+        return;
+      }
+      var d = e.target.closest('[data-del-absent]');
+      if (d) {
+        state.records = state.records.filter(function (r) { return r.id !== d.dataset.delAbsent; });
+        saveState();
+        renderAbsentList();
+        updateUi();
+        showToast('Catatan dihapus.');
+      }
+    });
+
+    $('closeLetterModalBtn').addEventListener('click', function () { $('letterModal').classList.add('hidden'); });
+    $('copyLetterTextBtn').addEventListener('click', function () { copyText(letter.text, 'Pesan disalin.'); });
+    $('letterDownloadBtn').addEventListener('click', function () { downloadDataUrl(letter.dataUrl, letter.filename); });
+    $('letterWaBtn').addEventListener('click', function () {
+      window.open('https://wa.me/?text=' + encodeURIComponent(letter.text), '_blank', 'noopener,noreferrer');
+    });
+    $('letterShareBtn').addEventListener('click', function () {
+      dataUrlToBlob(letter.dataUrl).then(function (blob) {
+        var file = new File([blob], letter.filename, { type: 'image/jpeg' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file], text: letter.text, title: 'Surat ' + STATUS[letter.rec.status].label }).catch(function () {});
+          return;
+        }
+        downloadDataUrl(letter.dataUrl, letter.filename);
+        copyText(letter.text, 'Pesan disalin. Lampirkan JPG di WhatsApp.');
+      });
+    });
+
+    $('closeShareModalBtn').addEventListener('click', function () { $('shareModal').classList.add('hidden'); });
     $('viewPhotoInBtn').addEventListener('click', function () {
-      if (activeShareRec && activeShareRec.selfieIn) {
-        setSharePhotoPreview(activeShareRec.selfieIn, 'absensi-masuk-' + activeShareRec.date + '.jpg');
+      if (share.rec && share.rec.selfieIn) {
+        setPhotoPreview(share.rec.selfieIn, 'absensi-masuk-' + share.rec.date + '.jpg');
         markPhotoTab('in');
       }
     });
     $('viewPhotoOutBtn').addEventListener('click', function () {
-      if (activeShareRec && activeShareRec.selfieOut) {
-        setSharePhotoPreview(activeShareRec.selfieOut, 'absensi-pulang-' + activeShareRec.date + '.jpg');
+      if (share.rec && share.rec.selfieOut) {
+        setPhotoPreview(share.rec.selfieOut, 'absensi-pulang-' + share.rec.date + '.jpg');
         markPhotoTab('out');
       }
     });
-    $('copyCaptionBtn').addEventListener('click', function () {
-      copyText(currentShareText, 'Pesan disalin.');
-    });
-    $('downloadShareImgBtn').addEventListener('click', function () {
-      downloadDataUrl(currentShareDataUrl, currentShareFilename);
-    });
+    $('copyCaptionBtn').addEventListener('click', function () { copyText(share.text, 'Pesan disalin.'); });
+    $('downloadShareImgBtn').addEventListener('click', function () { downloadDataUrl(share.dataUrl, share.filename); });
     $('whatsappShareBtn').addEventListener('click', function () {
-      window.open('https://wa.me/?text=' + encodeURIComponent(currentShareText), '_blank', 'noopener,noreferrer');
+      window.open('https://wa.me/?text=' + encodeURIComponent(share.text), '_blank', 'noopener,noreferrer');
     });
     $('nativeShareBtn').addEventListener('click', function () {
       try {
-        if (currentShareHasPhoto && currentShareDataUrl && navigator.canShare) {
-          var file = dataUrlToFile(currentShareDataUrl, currentShareFilename);
+        if (share.hasPhoto && share.dataUrl && navigator.canShare) {
+          var file = dataUrlToFile(share.dataUrl, share.filename);
           if (navigator.canShare({ files: [file] })) {
-            navigator.share({ files: [file], text: currentShareText, title: 'Laporan Absensi' }).catch(function () {});
+            navigator.share({ files: [file], text: share.text, title: 'Laporan Absensi' }).catch(function () {});
             return;
           }
         }
         if (navigator.share) {
-          navigator.share({ text: currentShareText, title: 'Laporan Absensi' }).catch(function () {});
+          navigator.share({ text: share.text, title: 'Laporan Absensi' }).catch(function () {});
           return;
         }
       } catch (e) {}
-      copyText(currentShareText, 'Pesan disalin.');
-      if (currentShareHasPhoto) downloadDataUrl(currentShareDataUrl, currentShareFilename);
+      copyText(share.text, 'Pesan disalin.');
+      if (share.hasPhoto) downloadDataUrl(share.dataUrl, share.filename);
     });
 
     $('filterMonth').addEventListener('change', renderRekap);
     $('filterMember').addEventListener('change', renderRekap);
     $('exportCsvBtn').addEventListener('click', function () {
-      var rows = getFilteredRecords();
+      var rows = filteredRecords();
       if (!rows.length) { showToast('Tidak ada data untuk diunduh.', 'warn'); return; }
       var blob = new Blob(['\uFEFF' + buildTabular(rows, ',')], { type: 'text/csv;charset=utf-8;' });
       var url = URL.createObjectURL(blob);
       var a = document.createElement('a');
       a.href = url;
-      a.download = 'laporan-absensi-' + ($('filterMonth').value || getCurrentMonthKey()) + '.csv';
+      a.download = 'laporan-absensi-' + ($('filterMonth').value || monthKey()) + '.csv';
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -1541,21 +1940,24 @@
       showToast('File CSV diunduh.');
     });
     $('copySheetsBtn').addEventListener('click', function () {
-      var rows = getFilteredRecords();
+      var rows = filteredRecords();
       if (!rows.length) { showToast('Tidak ada data untuk disalin.', 'warn'); return; }
       copyText(buildTabular(rows, '\t'), 'Data disalin. Tempel di Google Sheets.');
     });
 
     $('rekapListContainer').addEventListener('click', function (e) {
-      var detailBtn = e.target.closest('[data-share-rec]');
-      if (detailBtn) {
-        var rec = state.records.find(function (r) { return r.id === detailBtn.dataset.shareRec; });
-        if (rec) {
-          var st = rec.checkOut ? 'out' : rec.breakEnd ? 'break_end' : rec.breakStart ? 'break_start' : 'in';
-          var photo = st === 'out' ? (rec.selfieOut || rec.selfieIn) : st === 'in' ? rec.selfieIn : null;
-          var tm = rec.checkOut || rec.breakEnd || rec.breakStart || rec.checkIn;
-          openShareSheet(st, rec, tm, photo);
+      var openBtn = e.target.closest('[data-open]');
+      if (openBtn) {
+        var rec = state.records.find(function (r) { return r.id === openBtn.dataset.open; });
+        if (!rec) return;
+        if (rec.status !== 'hadir') {
+          openLetterModal(rec);
+          return;
         }
+        var st = rec.checkOut ? 'out' : rec.breakEnd ? 'break_end' : rec.breakStart ? 'break_start' : 'in';
+        var photo = st === 'out' ? (rec.selfieOut || rec.selfieIn) : st === 'in' ? rec.selfieIn : null;
+        var tm = rec.checkOut || rec.breakEnd || rec.breakStart || rec.checkIn;
+        openShareSheet(st, rec, tm, photo);
         return;
       }
       var delBtn = e.target.closest('[data-del-rec]');
@@ -1563,7 +1965,8 @@
         state.records = state.records.filter(function (r) { return r.id !== delBtn.dataset.delRec; });
         saveState();
         renderRekap();
-        updateUiState();
+        renderAbsentList();
+        updateUi();
         showToast('Catatan dihapus.');
       }
     });
@@ -1576,7 +1979,7 @@
       }
       state.userName = val;
       saveState();
-      updateUiState();
+      updateUi();
       renderRekap();
       showToast('Nama tersimpan.');
     });
@@ -1584,25 +1987,20 @@
     $('breakToggleBtn').addEventListener('click', function () {
       breakEnabled = !breakEnabled;
       localStorage.setItem(BREAK_KEY, breakEnabled ? '1' : '0');
-      if (!breakEnabled) skipBreakMode = false;
-      updateUiState();
+      updateUi();
       renderRekap();
       showToast(breakEnabled ? 'Fitur istirahat diaktifkan.' : 'Fitur istirahat dimatikan.');
     });
 
-    $('openResetModalBtn').addEventListener('click', function () {
-      $('resetModal').classList.remove('hidden');
-    });
-    $('cancelResetBtn').addEventListener('click', function () {
-      $('resetModal').classList.add('hidden');
-    });
+    $('openResetModalBtn').addEventListener('click', function () { $('resetModal').classList.remove('hidden'); });
+    $('cancelResetBtn').addEventListener('click', function () { $('resetModal').classList.add('hidden'); });
     $('confirmResetBtn').addEventListener('click', function () {
       state.records = [];
-      skipBreakMode = false;
       saveState();
       $('resetModal').classList.add('hidden');
       renderRekap();
-      updateUiState();
+      renderAbsentList();
+      updateUi();
       showToast('Semua riwayat dihapus.');
     });
 
@@ -1614,14 +2012,12 @@
       }
       $('installModal').classList.remove('hidden');
     });
-    $('closeInstallModalBtn').addEventListener('click', function () {
-      $('installModal').classList.add('hidden');
-    });
+    $('closeInstallModalBtn').addEventListener('click', function () { $('installModal').classList.add('hidden'); });
 
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible') {
         tickClock();
-        updateUiState();
+        updateUi();
       }
     });
   }
@@ -1633,14 +2029,15 @@
   }
 
   function init() {
-    safe(function () { $('filterMonth').value = getCurrentMonthKey(); });
+    safe(function () { $('filterMonth').value = monthKey(); });
     safe(function () { $('activeNameInput').value = state.userName; });
     safe(bindEvents);
     safe(tickClock);
-    safe(updateUiState);
+    safe(updateUi);
     safe(renderRekap);
+    safe(renderAbsentList);
     setInterval(function () { safe(tickClock); }, 1000);
-    setInterval(function () { safe(updateUiState); }, 60000);
+    setInterval(function () { safe(updateUi); }, 60000);
     safe(requestGps);
     if (!state.userName) safe(function () { switchTab('pengaturan'); });
   }

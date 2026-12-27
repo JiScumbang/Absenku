@@ -1,9 +1,11 @@
-const CACHE = 'hadir-v1';
+const CACHE = 'hadir-v2';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './icon.svg',
+  './icon-192.png',
+  './icon-512.png',
+  './apple-touch-icon.png',
   './effects.js',
   './effects/retro-hud.js',
   './effects/neon-outline.js',

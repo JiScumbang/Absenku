@@ -171,6 +171,8 @@
 
       <div id="absentNotice" class="hidden rounded-xl border border-line p-3 text-xs text-ink"></div>
 
+      <div id="gpsNotice" class="hidden rounded-xl bg-[#FEF2F2] border border-[#FCA5A5] p-3 text-xs text-[#991B1B]"></div>
+
       <div class="w-full flex flex-col items-center gap-2">
         <button id="primaryAbsenBtn" type="button" class="pressable w-full py-3.5 rounded-xl bg-absengreen text-white text-base font-bold flex items-center justify-center gap-2 shadow-sm hover:opacity-95">
           <span id="primaryAbsenLabel">Absen Masuk</span>
@@ -393,6 +395,7 @@
 
   var STORAGE_KEY = 'hadir_app_v4';
   var BREAK_KEY = 'hadir_break_enabled';
+  var GPS_MAX_AGE = 30000;
   var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   var MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
   var DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -410,6 +413,8 @@
   var breakEnabled = localStorage.getItem(BREAK_KEY) === '1';
   var currentGps = null;
   var gpsError = null;
+  var gpsWatchId = null;
+  var lastGeocodeAt = 0;
   var resolvedAddress = '';
   var cameraStream = null;
   var facingMode = 'user';
@@ -540,6 +545,10 @@
     setTimeout(function () { el.remove(); }, 2800);
   }
 
+  function gpsReady() {
+    return Boolean(currentGps && Date.now() - currentGps.at <= GPS_MAX_AGE);
+  }
+
   function locationText() {
     if (resolvedAddress) return resolvedAddress;
     if (currentGps) return currentGps.lat.toFixed(6) + ', ' + currentGps.lng.toFixed(6);
@@ -586,15 +595,23 @@
     $('chipBreakEnd').classList.toggle('hidden', !breakEnabled);
   }
 
+  function setGpsUi(ok, text) {
+    $('gpsLiveDot').className = 'w-2 h-2 rounded-full ' + (ok ? 'bg-absengreen' : 'bg-[#EF4444]');
+    $('gpsStatusLabel').textContent = text;
+  }
+
   function updateUi() {
     var rec = todayRecord();
     var stage = stageOf(rec);
     var hasName = Boolean(state.userName);
     var total = breakEnabled ? '4' : '2';
+    var gpsOk = gpsReady();
 
     $('liveAddressOverlay').textContent = locationText();
     $('liveMemberTag').textContent = hasName ? state.userName : 'Nama belum diisi';
-    $('settingsGpsCoords').textContent = currentGps ? currentGps.lat.toFixed(6) + ', ' + currentGps.lng.toFixed(6) : (gpsError || 'Menunggu sinyal GPS...');
+    $('settingsGpsCoords').textContent = gpsOk
+      ? currentGps.lat.toFixed(6) + ', ' + currentGps.lng.toFixed(6) + ' (±' + Math.round(currentGps.acc) + ' m)'
+      : (gpsError || 'Menunggu sinyal GPS...');
     $('settingsGpsAddress').textContent = resolvedAddress || 'Alamat tampil otomatis saat GPS aktif.';
 
     var hasHadir = Boolean(rec && rec.status === 'hadir');
@@ -614,6 +631,18 @@
       notice.innerHTML = '';
     }
 
+    var gpsNotice = $('gpsNotice');
+    var needsAbsen = stage !== 'done' && stage !== 'locked';
+    if (needsAbsen && !gpsOk) {
+      gpsNotice.classList.remove('hidden');
+      gpsNotice.innerHTML = '<b>GPS belum aktif.</b> Absen dan foto dikunci sampai lokasi terbaca. ' +
+        '<button type="button" id="gpsRetryBtn" class="underline font-semibold">Aktifkan lokasi</button>';
+      $('gpsRetryBtn').addEventListener('click', startGpsWatch);
+    } else {
+      gpsNotice.classList.add('hidden');
+      gpsNotice.innerHTML = '';
+    }
+
     var badge = $('liveBadgeMode');
     var pill = $('stageStepPill');
     var btn = $('primaryAbsenBtn');
@@ -624,8 +653,6 @@
     var idleSub = $('cameraIdleSub');
 
     skipBtn.classList.add('hidden');
-    btn.disabled = false;
-    btn.classList.remove('btn-disabled');
 
     var lockedLabel = rec && rec.status !== 'hadir' ? STATUS[rec.status].label : '';
     var cfg = {
@@ -642,18 +669,17 @@
     pill.textContent = cfg.pill;
     lbl.textContent = cfg.label;
     idleTitle.textContent = cfg.idle;
-    idleSub.textContent = cfg.sub;
+    idleSub.textContent = needsAbsen && !gpsOk ? 'GPS belum aktif. Aktifkan lokasi untuk absen.' : cfg.sub;
     btn.className = 'pressable w-full py-3.5 rounded-xl text-white text-base font-bold flex items-center justify-center gap-2 shadow-sm hover:opacity-95 ' + cfg.bg;
 
-    if (stage === 'done' || stage === 'locked') {
-      btn.disabled = true;
-      btn.classList.add('btn-disabled');
-    }
+    var blocked = !hasName || !gpsOk || stage === 'done' || stage === 'locked';
+    btn.disabled = blocked;
+    btn.classList.toggle('btn-disabled', blocked);
 
     if (!hasName) {
-      btn.disabled = true;
-      btn.classList.add('btn-disabled');
       hint.textContent = 'Isi nama lengkap di Pengaturan dulu.';
+    } else if (!gpsOk) {
+      hint.textContent = gpsError || 'Menunggu lokasi GPS...';
     } else if (stage === 'done') {
       hint.textContent = 'Kerja bersih: ' + formatDur(netMinutes(rec));
     } else if (stage === 'locked') {
@@ -667,19 +693,16 @@
       var brk = diffMinutes(rec.breakStart, rec.breakEnd);
       hint.textContent = 'Masuk ' + rec.checkIn + (brk != null ? ' · Istirahat ' + formatDur(brk) : '');
     } else {
-      hint.textContent = currentGps ? 'Lokasi terdeteksi. Siap absen.' : 'Menunggu lokasi GPS...';
+      hint.textContent = 'Lokasi terdeteksi. Siap absen.';
     }
 
     updateAbsentForm();
     applyBreakToggle();
   }
 
-  function setGpsUi(ok, text) {
-    $('gpsLiveDot').className = 'w-2 h-2 rounded-full ' + (ok ? 'bg-absengreen' : 'bg-[#EF4444]');
-    $('gpsStatusLabel').textContent = text;
-  }
-
   function reverseGeocode(lat, lng) {
+    if (Date.now() - lastGeocodeAt < 30000) return;
+    lastGeocodeAt = Date.now();
     try {
       fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat=' + encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lng) + '&accept-language=id')
         .then(function (res) { return res.ok ? res.json() : null; })
@@ -693,28 +716,51 @@
     } catch (e) {}
   }
 
-  function requestGps() {
+  function onGpsOk(pos) {
+    currentGps = {
+      lat: pos.coords.latitude,
+      lng: pos.coords.longitude,
+      acc: pos.coords.accuracy || 0,
+      at: Date.now()
+    };
+    gpsError = null;
+    setGpsUi(true, 'GPS Aktif ±' + Math.round(currentGps.acc) + 'm');
+    reverseGeocode(currentGps.lat, currentGps.lng);
+    updateUi();
+  }
+
+  function onGpsError(err) {
+    currentGps = null;
+    gpsError = err && err.code === 1
+      ? 'Izin lokasi ditolak. Aktifkan lokasi di pengaturan browser.'
+      : 'Sinyal GPS belum tersedia. Pastikan lokasi HP aktif.';
+    setGpsUi(false, 'GPS Nonaktif');
+    updateUi();
+  }
+
+  function startGpsWatch() {
     if (!navigator.geolocation) {
+      onGpsError({ code: 2 });
       gpsError = 'GPS tidak tersedia di perangkat ini.';
-      setGpsUi(false, 'GPS Nonaktif');
       updateUi();
       return;
     }
-    navigator.geolocation.getCurrentPosition(
-      function (pos) {
-        currentGps = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        gpsError = null;
-        setGpsUi(true, 'GPS Aktif');
-        reverseGeocode(pos.coords.latitude, pos.coords.longitude);
-        updateUi();
-      },
-      function () {
-        gpsError = 'Izin lokasi belum aktif.';
-        setGpsUi(false, 'GPS Nonaktif');
-        updateUi();
-      },
-      { enableHighAccuracy: true, timeout: 8000, maximumAge: 10000 }
-    );
+    if (gpsWatchId != null) navigator.geolocation.clearWatch(gpsWatchId);
+    setGpsUi(false, 'Mencari GPS');
+    gpsWatchId = navigator.geolocation.watchPosition(onGpsOk, onGpsError, {
+      enableHighAccuracy: true,
+      maximumAge: 5000,
+      timeout: 15000
+    });
+  }
+
+  function watchStaleness() {
+    if (currentGps && !gpsReady()) {
+      currentGps = null;
+      gpsError = 'Sinyal GPS hilang. Pastikan lokasi HP aktif.';
+      setGpsUi(false, 'GPS Nonaktif');
+      updateUi();
+    }
   }
 
   function updateFacePill() {
@@ -1069,7 +1115,7 @@
     canvas.width = w;
     canvas.height = h;
     var ctx = canvas.getContext('2d');
-    if (!cameraStream || video.readyState < 2) return null;
+    if (!cameraStream || video.readyState < 2 || !gpsReady()) return null;
 
     var iw = video.videoWidth || w, ih = video.videoHeight || h;
     var ratio = Math.max(w / iw, h / ih);
@@ -1484,6 +1530,15 @@
     a.remove();
   }
 
+  function dataUrlToFile(dataUrl, filename) {
+    var parts = dataUrl.split(',');
+    var mime = parts[0].match(/:(.*?);/)[1];
+    var bstr = atob(parts[1]);
+    var u8 = new Uint8Array(bstr.length);
+    for (var i = 0; i < bstr.length; i++) u8[i] = bstr.charCodeAt(i);
+    return new File([u8], filename, { type: mime });
+  }
+
   function copyText(text, okMsg) {
     function fallback() {
       var ta = document.createElement('textarea');
@@ -1521,6 +1576,12 @@
       showToast('Isi nama lengkap dulu.', 'warn');
       return;
     }
+    if (!gpsReady()) {
+      showToast('GPS belum aktif. Aktifkan lokasi untuk absen.', 'warn');
+      startGpsWatch();
+      updateUi();
+      return;
+    }
     var rec = todayRecord();
     var stage = stageOf(rec);
     if (stage === 'done' || stage === 'locked') return;
@@ -1553,7 +1614,7 @@
         hasBreak: Boolean(isOut && rec.breakStart && rec.breakEnd)
       });
       if (!photo) {
-        showToast('Gagal mengambil foto dari kamera.', 'error');
+        showToast('Foto gagal. Pastikan GPS aktif dan kamera siap.', 'error');
         return;
       }
 
@@ -1571,8 +1632,8 @@
           reason: '',
           verifyCode: code,
           address: locationText(),
-          lat: currentGps ? currentGps.lat : null,
-          lng: currentGps ? currentGps.lng : null,
+          lat: currentGps.lat,
+          lng: currentGps.lng,
           selfieIn: photo,
           selfieOut: ''
         };
@@ -1585,7 +1646,7 @@
         rec.checkOut = time;
         rec.selfieOut = photo;
         if (!rec.address || rec.address === 'Lokasi belum tersedia') rec.address = locationText();
-        if (rec.lat == null && currentGps) {
+        if (rec.lat == null) {
           rec.lat = currentGps.lat;
           rec.lng = currentGps.lng;
         }
@@ -1832,9 +1893,9 @@
     });
     $('openTimesheetBtn').addEventListener('click', function () { switchTab('rekap'); });
     $('menuShortcutBtn').addEventListener('click', function () { switchTab('pengaturan'); });
-    $('gpsBadgeBtn').addEventListener('click', requestGps);
+    $('gpsBadgeBtn').addEventListener('click', startGpsWatch);
     $('refreshGpsBtn').addEventListener('click', function () {
-      requestGps();
+      startGpsWatch();
       showToast('Memperbarui lokasi GPS...');
     });
 
@@ -1862,7 +1923,14 @@
       showToast('Efek: ' + (efek ? efek.name : 'Tanpa efek'));
     });
 
-    $('activateCameraBtn').addEventListener('click', startCamera);
+    $('activateCameraBtn').addEventListener('click', function () {
+      if (!gpsReady()) {
+        showToast('GPS belum aktif. Aktifkan lokasi untuk absen.', 'warn');
+        startGpsWatch();
+        return;
+      }
+      startCamera();
+    });
     $('switchCameraBtn').addEventListener('click', function () {
       facingMode = facingMode === 'user' ? 'environment' : 'user';
       startCamera();
@@ -2013,6 +2081,7 @@
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible') {
         tickClock();
+        startGpsWatch();
         updateUi();
       }
     });
@@ -2030,9 +2099,10 @@
     safe(updateUi);
     safe(renderRekap);
     safe(renderAbsentList);
+    safe(startGpsWatch);
     setInterval(function () { safe(tickClock); }, 1000);
+    setInterval(function () { safe(watchStaleness); }, 5000);
     setInterval(function () { safe(updateUi); }, 60000);
-    safe(requestGps);
     if (!state.userName) safe(function () { switchTab('pengaturan'); });
   }
 

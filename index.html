@@ -3,37 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#0B6FF4">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Hadir">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Hadir — Absensi</title>
-<script>
-(function () {
-  var favicon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0B6FF4"/><path d="M18 33 L28 43 L46 23" fill="none" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  var appIcon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#0B6FF4"/><path d="M52 100 L74 122 L118 74" fill="none" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  var uri = function (svg) { return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); };
-  var addLink = function (rel, href, type) {
-    var l = document.createElement('link');
-    l.rel = rel;
-    l.href = href;
-    if (type) l.type = type;
-    document.head.appendChild(l);
-  };
-  addLink('icon', uri(favicon), 'image/svg+xml');
-  addLink('apple-touch-icon', uri(appIcon));
-  var manifest = {
-    name: 'Hadir — Absensi',
-    short_name: 'Hadir',
-    start_url: '.',
-    display: 'standalone',
-    background_color: '#FFFFFF',
-    theme_color: '#0B6FF4',
-    icons: [{ src: uri(appIcon), sizes: '192x192', type: 'image/svg+xml' }]
-  };
-  addLink('manifest', URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/json' })));
-})();
-</script>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
@@ -1530,15 +1508,6 @@
     a.remove();
   }
 
-  function dataUrlToFile(dataUrl, filename) {
-    var parts = dataUrl.split(',');
-    var mime = parts[0].match(/:(.*?);/)[1];
-    var bstr = atob(parts[1]);
-    var u8 = new Uint8Array(bstr.length);
-    for (var i = 0; i < bstr.length; i++) u8[i] = bstr.charCodeAt(i);
-    return new File([u8], filename, { type: mime });
-  }
-
   function copyText(text, okMsg) {
     function fallback() {
       var ta = document.createElement('textarea');
@@ -1557,6 +1526,15 @@
     } else {
       fallback();
     }
+  }
+
+  function dataUrlToFile(dataUrl, filename) {
+    var parts = dataUrl.split(',');
+    var mime = parts[0].match(/:(.*?);/)[1];
+    var bstr = atob(parts[1]);
+    var u8 = new Uint8Array(bstr.length);
+    for (var i = 0; i < bstr.length; i++) u8[i] = bstr.charCodeAt(i);
+    return new File([u8], filename, { type: mime });
   }
 
   function shareWithImage(dataUrl, filename, text, title) {
@@ -2087,6 +2065,13 @@
     });
   }
 
+  function registerServiceWorker() {
+    if (!('serviceWorker' in navigator)) return;
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
+
   function safe(fn) {
     try { fn(); } catch (e) { console.error(e); }
   }
@@ -2100,6 +2085,7 @@
     safe(renderRekap);
     safe(renderAbsentList);
     safe(startGpsWatch);
+    safe(registerServiceWorker);
     setInterval(function () { safe(tickClock); }, 1000);
     setInterval(function () { safe(watchStaleness); }, 5000);
     setInterval(function () { safe(updateUi); }, 60000);

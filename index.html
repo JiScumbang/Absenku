@@ -284,7 +284,7 @@
     </div>
 
     <div class="border-t border-line pt-4">
-      <button id="openResetModalBtn" type="button" class="text-xs font-semibold text-absenred hover:underline">Hapus semua riwayat absensi</button>
+      <p class="text-xs text-muted">Riwayat dan cuti dikelola oleh pusat. Hapus hanya melalui pengelola spreadsheet.</p>
     </div>
   </section>
 
@@ -423,13 +423,14 @@
   var scanSweepPos = 0;
 
   function loadState() {
-    var base = { userName: '', userPhone: '', records: [] };
+    var base = { userName: '', userPhone: '', deviceId: '', records: [] };
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         var parsed = JSON.parse(raw);
         base.userName = String(parsed.userName || '').trim();
         base.userPhone = String(parsed.userPhone || '').trim();
+        base.deviceId = String(parsed.deviceId || '').trim();
         base.records = Array.isArray(parsed.records) ? parsed.records : [];
       }
     } catch (e) {}
@@ -449,6 +450,16 @@
     }
   }
 
+  function getDeviceId() {
+    if (state.deviceId) return state.deviceId;
+    var id = 'dev-' + (typeof crypto !== 'undefined' && crypto.randomUUID
+      ? crypto.randomUUID()
+      : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2));
+    state.deviceId = id;
+    saveState();
+    return id;
+  }
+
   var SHEET_ENDPOINT = 'https://script.google.com/macros/s/AKfycbyT-ANKLlfmGdORdz6knuwUoImeexn8tYEXLZy_GyydZIwWPOJXyUoFmUoU73l7w4hx/exec';
 
   function syncKeSheet(rec) {
@@ -461,6 +472,8 @@
       mode: 'no-cors',
       headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
       body: JSON.stringify({
+        action: 'attendance',
+        deviceId: getDeviceId(),
         tanggal: rec.date,
         nama: rec.member || '-',
         hp: hp || '-',
@@ -470,6 +483,40 @@
         telat: telat,
         status: rec.status || 'hadir',
         lokasi: rec.address || '-'
+      })
+    }).catch(function () {});
+  }
+
+  function registerDevice() {
+    if (!state.userName || !state.userPhone) return;
+    fetch(SHEET_ENDPOINT, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: JSON.stringify({
+        action: 'registerDevice',
+        deviceId: getDeviceId(),
+        nama: state.userName,
+        hp: state.userPhone
+      })
+    }).catch(function () {});
+  }
+
+  function syncAbsent(rec) {
+    if (!rec) return;
+    fetch(SHEET_ENDPOINT, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: JSON.stringify({
+        action: 'absence',
+        deviceId: getDeviceId(),
+        nama: state.userName,
+        hp: state.userPhone || '',
+        id: rec.id,
+        tanggal: rec.date,
+        status: rec.status,
+        alasan: rec.reason || ''
       })
     }).catch(function () {});
   }
@@ -1742,7 +1789,6 @@
         '</div>' +
         '<div class="flex items-center gap-3 shrink-0">' +
           '<button type="button" data-letter="' + escapeHtml(r.id) + '" class="text-xs font-semibold text-brandblue">Surat</button>' +
-          '<button type="button" data-del-absent="' + escapeHtml(r.id) + '" class="text-[11px] text-muted hover:text-absenred">Hapus</button>' +
         '</div>' +
       '</div>';
     }).join('');
@@ -1779,6 +1825,7 @@
     };
     state.records.unshift(rec);
     if (!saveState()) { state.records.shift(); return; }
+    syncAbsent(rec);
     $('reasonInput').value = '';
     updateUi();
     renderRekap();
@@ -1855,7 +1902,6 @@
         '</div>' +
         '<div class="flex flex-col items-end gap-1.5 shrink-0">' +
           '<button type="button" data-open="' + escapeHtml(r.id) + '" class="text-xs font-semibold text-brandblue">' + actionLabel + '</button>' +
-          '<button type="button" data-del-rec="' + escapeHtml(r.id) + '" class="text-[11px] text-muted hover:text-absenred">Hapus</button>' +
         '</div>' +
       '</div>';
     }).join('');
@@ -1894,6 +1940,10 @@
     if (tab === 'pengaturan') {
       $('activeNameInput').value = state.userName;
       $('activePhoneInput').value = state.userPhone || '';
+      $('activeNameInput').readOnly = Boolean(state.userName);
+      $('saveActiveNameBtn').disabled = Boolean(state.userName);
+      $('activePhoneInput').readOnly = Boolean(state.userPhone);
+      $('saveActivePhoneBtn').disabled = Boolean(state.userPhone);
       applyBreakToggle();
     }
   }
@@ -1971,11 +2021,7 @@
       }
       var d = e.target.closest('[data-del-absent]');
       if (d) {
-        state.records = state.records.filter(function (r) { return r.id !== d.dataset.delAbsent; });
-        saveState();
-        renderAbsentList();
-        updateUi();
-        showToast('Catatan dihapus.');
+        showToast('Cuti hanya dapat dihapus pusat.', 'warn');
       }
     });
 
@@ -2042,12 +2088,7 @@
       }
       var delBtn = e.target.closest('[data-del-rec]');
       if (delBtn) {
-        state.records = state.records.filter(function (r) { return r.id !== delBtn.dataset.delRec; });
-        saveState();
-        renderRekap();
-        renderAbsentList();
-        updateUi();
-        showToast('Catatan dihapus.');
+        showToast('Riwayat hanya dapat dihapus pusat.', 'warn');
       }
     });
 
@@ -2059,6 +2100,9 @@
       }
       state.userName = val;
       saveState();
+      registerDevice();
+      $('activeNameInput').readOnly = true;
+      $('saveActiveNameBtn').disabled = true;
       updateUi();
       renderRekap();
       showToast('Nama tersimpan.');
@@ -2072,6 +2116,9 @@
       }
       state.userPhone = phone;
       saveState();
+      registerDevice();
+      $('activePhoneInput').readOnly = true;
+      $('saveActivePhoneBtn').disabled = true;
       showToast('Nomor WhatsApp tersimpan.');
     });
 
@@ -2083,17 +2130,11 @@
       showToast(breakEnabled ? 'Fitur istirahat diaktifkan.' : 'Fitur istirahat dimatikan.');
     });
 
-    $('openResetModalBtn').addEventListener('click', function () { $('resetModal').classList.remove('hidden'); });
-    $('cancelResetBtn').addEventListener('click', function () { $('resetModal').classList.add('hidden'); });
-    $('confirmResetBtn').addEventListener('click', function () {
-      state.records = [];
-      saveState();
-      $('resetModal').classList.add('hidden');
-      renderRekap();
-      renderAbsentList();
-      updateUi();
-      showToast('Semua riwayat dihapus.');
-    });
+    if ($('openResetModalBtn')) {
+      $('openResetModalBtn').addEventListener('click', function () {
+        showToast('Riwayat hanya dapat dihapus pusat.', 'warn');
+      });
+    }
 
     $('installAppBtn').addEventListener('click', function () {
       if (deferredPrompt) {
@@ -2128,6 +2169,14 @@
   function init() {
     safe(function () { $('filterMonth').value = monthKey(); });
     safe(function () { $('activeNameInput').value = state.userName; });
+    safe(function () {
+      $('activePhoneInput').value = state.userPhone || '';
+      $('activeNameInput').readOnly = Boolean(state.userName);
+      $('saveActiveNameBtn').disabled = Boolean(state.userName);
+      $('activePhoneInput').readOnly = Boolean(state.userPhone);
+      $('saveActivePhoneBtn').disabled = Boolean(state.userPhone);
+    });
+    if (state.userName && state.userPhone) safe(registerDevice);
     safe(bindEvents);
     safe(tickClock);
     safe(updateUi);

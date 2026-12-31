@@ -254,6 +254,15 @@
       <p class="text-[11px] text-muted">Nama ini tercantum di foto, surat, dan pesan.</p>
     </div>
 
+    <div class="space-y-2.5">
+      <label for="activePhoneInput" class="block text-xs font-bold uppercase tracking-wider text-muted">Nomor WhatsApp</label>
+      <div class="flex gap-2">
+        <input id="activePhoneInput" type="tel" inputmode="numeric" maxlength="20" placeholder="628123456789" autocomplete="tel" class="field-input">
+        <button id="saveActivePhoneBtn" type="button" class="bg-brandblue text-white px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap pressable">Simpan</button>
+      </div>
+      <p class="text-[11px] text-muted">Format 628xxx tanpa + atau spasi.</p>
+    </div>
+
     <div class="space-y-2 border-t border-line pt-5">
       <div class="flex items-center justify-between gap-3">
         <div>
@@ -414,12 +423,13 @@
   var scanSweepPos = 0;
 
   function loadState() {
-    var base = { userName: '', records: [] };
+    var base = { userName: '', userPhone: '', records: [] };
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         var parsed = JSON.parse(raw);
         base.userName = String(parsed.userName || '').trim();
+        base.userPhone = String(parsed.userPhone || '').trim();
         base.records = Array.isArray(parsed.records) ? parsed.records : [];
       }
     } catch (e) {}
@@ -437,6 +447,31 @@
       showToast('Penyimpanan perangkat penuh. Hapus riwayat lama.', 'warn');
       return false;
     }
+  }
+
+  var SHEET_ENDPOINT = 'https://script.google.com/macros/s/AKfycbyT-ANKLlfmGdORdz6knuwUoImeexn8tYEXLZy_GyydZIwWPOJXyUoFmUoU73l7w4hx/exec';
+
+  function syncKeSheet(rec) {
+    if (!rec) return;
+    var hp = String(state.userPhone || '').replace(/^\+/, '').replace(/[^0-9]/g, '');
+    var durasi = netMinutes(rec) || 0;
+    var telat = 0;
+    fetch(SHEET_ENDPOINT, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: JSON.stringify({
+        tanggal: rec.date,
+        nama: rec.member || '-',
+        hp: hp || '-',
+        checkIn: rec.checkIn || '-',
+        checkOut: rec.checkOut || '-',
+        durasi: durasi,
+        telat: telat,
+        status: rec.status || 'hadir',
+        lokasi: rec.address || '-'
+      })
+    }).catch(function () {});
   }
 
   function $(id) { return document.getElementById(id); }
@@ -1617,6 +1652,7 @@
         };
         state.records.unshift(newRec);
         if (!saveState()) { state.records.shift(); return; }
+        syncKeSheet(newRec);
         updateUi();
         renderRekap();
         openShareSheet('in', newRec, time, photo);
@@ -1629,6 +1665,7 @@
           rec.lng = currentGps.lng;
         }
         saveState();
+        syncKeSheet(rec);
         updateUi();
         renderRekap();
         openShareSheet('out', rec, time, photo);
@@ -1856,6 +1893,7 @@
     }
     if (tab === 'pengaturan') {
       $('activeNameInput').value = state.userName;
+      $('activePhoneInput').value = state.userPhone || '';
       applyBreakToggle();
     }
   }
@@ -2024,6 +2062,17 @@
       updateUi();
       renderRekap();
       showToast('Nama tersimpan.');
+    });
+
+    $('saveActivePhoneBtn').addEventListener('click', function () {
+      var phone = $('activePhoneInput').value.trim().replace(/^\+/, '').replace(/[^0-9]/g, '');
+      if (!/^62\d{8,13}$/.test(phone)) {
+        showToast('Gunakan format 628xxx.', 'warn');
+        return;
+      }
+      state.userPhone = phone;
+      saveState();
+      showToast('Nomor WhatsApp tersimpan.');
     });
 
     $('breakToggleBtn').addEventListener('click', function () {

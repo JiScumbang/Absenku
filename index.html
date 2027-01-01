@@ -489,17 +489,40 @@
 
   function registerDevice() {
     if (!state.userName || !state.userPhone) return;
-    fetch(SHEET_ENDPOINT, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-      body: JSON.stringify({
-        action: 'registerDevice',
-        deviceId: getDeviceId(),
-        nama: state.userName,
-        hp: state.userPhone
-      })
-    }).catch(function () {});
+    var ua = navigator.userAgent || '';
+    var uaData = navigator.userAgentData;
+    var platform = /Android/i.test(ua) ? 'Android'
+      : /iPhone|iPod/i.test(ua) ? 'iPhone'
+      : /iPad/i.test(ua) ? 'iPad'
+      : /Windows/i.test(ua) ? 'Windows'
+      : /Mac OS/i.test(ua) ? 'macOS'
+      : /Linux/i.test(ua) ? 'Linux'
+      : 'Perangkat lain';
+    var browser = /Edg\//i.test(ua) ? 'Edge'
+      : /CriOS|Chrome\//i.test(ua) ? 'Chrome'
+      : /FxiOS|Firefox\//i.test(ua) ? 'Firefox'
+      : /Safari\//i.test(ua) ? 'Safari'
+      : 'Browser lain';
+    var deviceInfo = platform + ' (model tidak dibagikan) · ' + browser;
+    var deviceInfoPromise = uaData && typeof uaData.getHighEntropyValues === 'function'
+      ? uaData.getHighEntropyValues(['model']).then(function (hints) {
+          return hints.model ? String(hints.model).trim() + ' · ' + browser : deviceInfo;
+        }).catch(function () { return deviceInfo; })
+      : Promise.resolve(deviceInfo);
+    deviceInfoPromise.then(function (info) {
+      fetch(SHEET_ENDPOINT, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+        body: JSON.stringify({
+          action: 'registerDevice',
+          deviceId: getDeviceId(),
+          nama: state.userName,
+          hp: state.userPhone,
+          deviceInfo: info
+        })
+      }).catch(function () {});
+    });
   }
 
   function syncAbsent(rec) {
